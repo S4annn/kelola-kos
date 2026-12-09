@@ -30,7 +30,7 @@ export function Badge({ tone, children }: { tone: "ok" | "late" | "warn" | "mute
 
 export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-[#dccfbf] bg-white/60 p-6 text-muted">
+    <div className="rounded-2xl border border-dashed border-[#c7b893] bg-surface/50 p-6 text-muted">
       <p>{children}</p>
       {action ? <div className="mt-4 flex flex-wrap gap-2">{action}</div> : null}
     </div>

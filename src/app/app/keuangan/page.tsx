@@ -15,7 +15,7 @@ function Bars({ data }: { data: [string, number][] }) {
       {data.sort((a, b) => b[1] - a[1]).map(([k, v]) => (
         <div key={k} className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-5">
           <span className="truncate text-[15px]">{k}</span>
-          <span className="h-2.5 overflow-hidden rounded-full bg-sunk ring-1 ring-line" aria-hidden="true"><i className="block h-full rounded-full bg-gradient-to-r from-brand to-[#ee7a52]" style={{ width: `${(v / max) * 100}%` }} /></span>
+          <span className="h-2.5 overflow-hidden rounded-full bg-sunk ring-1 ring-line" aria-hidden="true"><i className="block h-full rounded-full bg-brand" style={{ width: `${(v / max) * 100}%` }} /></span>
           <span className="money text-right font-semibold">{rp(v)}</span>
         </div>
       ))}

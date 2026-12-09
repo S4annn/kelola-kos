@@ -20,9 +20,9 @@ export default async function Kuitansi({ params }: { params: Promise<{ code: str
   const rms = roomIds.length ? await db.select().from(rooms).where(inArray(rooms.id, roomIds)) : [];
   return (
     <div className="mx-auto max-w-xl px-4 py-8">
-      <div className="card overflow-hidden">
+      <div className="card relative overflow-hidden">
         <div className="flex items-baseline justify-between gap-3 border-b-2 border-ink px-6 pt-6 pb-3">
-          <div><p className="text-2xl font-extrabold">Kuitansi</p><p className="text-sm text-muted">{prop.name}{prop.address ? `, ${prop.address}` : ""}</p></div>
+          <div><p className="font-serif text-[28px] font-semibold">Kuitansi</p><p className="text-sm text-muted">{prop.name}{prop.address ? `, ${prop.address}` : ""}</p></div>
           <p className="font-semibold">{p.no}</p>
         </div>
         <dl className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-6 py-5 text-[15px]">
@@ -37,6 +37,7 @@ export default async function Kuitansi({ params }: { params: Promise<{ code: str
           <dt className="text-muted">Tanggal</dt><dd>{fmtDate(p.date)}</dd>
         </dl>
         {p.status === "reversed" ? <p className="mx-6 mb-5 rounded-xl bg-late-50 p-3 font-bold text-late">Pembayaran ini sudah dibatalkan.</p> : null}
+{p.status === "reversed" ? <span aria-hidden="true" className="stamp right-4 top-[62px] text-[17px] text-late">Batal</span> : <span aria-hidden="true" className="stamp right-4 top-[62px] text-[17px] text-ok">Diterima<small>{fmtDate(p.date)}</small></span>}
         <p className="border-t border-line px-6 py-4 text-[13px] text-muted">Kuitansi elektronik ini sah tanpa tanda tangan. Keaslian bisa dicek di alamat halaman ini.</p>
       </div>
       <div className="mt-4 flex justify-center"><PrintButton /></div>

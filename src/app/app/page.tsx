@@ -131,8 +131,8 @@ export default async function Beranda() {
               {series.map((x) => (
                 <div key={x.m} className="flex h-full flex-1 flex-col justify-end">
                   <div className="flex h-full items-end justify-center gap-1">
-                    <div className="w-1/2 max-w-5 rounded-t-md bg-gradient-to-t from-brand to-[#ee7a52]" style={{ height: `${(x.cash / max) * 100}%` }} />
-                    <div className="w-1/2 max-w-5 rounded-t-md bg-[#d9cdbd]" style={{ height: `${(x.exp / max) * 100}%` }} />
+                    <div className="w-1/2 max-w-5 rounded-t-md bg-brand" style={{ height: `${(x.cash / max) * 100}%` }} />
+                    <div className="w-1/2 max-w-5 rounded-t-md bg-late/70" style={{ height: `${(x.exp / max) * 100}%` }} />
                   </div>
                 </div>
               ))}
@@ -140,7 +140,7 @@ export default async function Beranda() {
             <div className="mt-2 flex gap-2 sm:gap-3">{series.map((x) => <span key={x.m} className="flex-1 text-center text-[12px] font-semibold text-muted">{BLN[parts(x.m + "-01")[1] - 1]}</span>)}</div>
             <div className="mt-3 flex flex-wrap gap-4 text-[13px] text-muted">
               <span className="inline-flex items-center gap-1.5"><i className="size-3 rounded-sm bg-brand" /> Uang masuk</span>
-              <span className="inline-flex items-center gap-1.5"><i className="size-3 rounded-sm bg-[#d9cdbd]" /> Pengeluaran</span>
+              <span className="inline-flex items-center gap-1.5"><i className="size-3 rounded-sm bg-late/70" /> Pengeluaran</span>
             </div>
           </div> : null}
           {leaving.length ? (

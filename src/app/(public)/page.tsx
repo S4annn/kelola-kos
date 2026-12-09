@@ -69,16 +69,16 @@ export default async function Landing() {
       <section className="bg-ink py-16 text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-[1fr_1.1fr]">
           <div>
-            <p className="text-sm font-bold text-[#f2a07f]">Pemeriksaan harian</p>
+            <p className="text-sm font-bold text-gold">Pemeriksaan harian</p>
             <h2 className="mt-2 text-[28px] leading-tight text-white sm:text-[36px]">Tahu lebih dulu sebelum uang kos bocor.</h2>
             <p className="mt-4 text-[17px] text-white/75">Setiap tindakan penjaga tercatat: siapa mencatat pembayaran, siapa membatalkan tagihan, siapa menurunkan harga. Setiap malam aplikasi memeriksa catatan itu dan mengirim ringkasan ke emailmu. Kamu cukup menandai yang sudah dicek.</p>
             <ul className="mt-6 grid gap-2 text-[15px] text-white/85">
-              <li className="flex gap-2"><Icon name="cash" className="mt-0.5 size-5 shrink-0 text-[#f2a07f]" />Setoran tunai penjaga dengan selisih yang tercatat</li>
-              <li className="flex gap-2"><Icon name="list" className="mt-0.5 size-5 shrink-0 text-[#f2a07f]" />Log aktivitas lengkap per orang</li>
-              <li className="flex gap-2"><Icon name="key" className="mt-0.5 size-5 shrink-0 text-[#f2a07f]" />Izin penjaga bisa dipilih satu per satu</li>
+              <li className="flex gap-2"><Icon name="cash" className="mt-0.5 size-5 shrink-0 text-gold" />Setoran tunai penjaga dengan selisih yang tercatat</li>
+              <li className="flex gap-2"><Icon name="list" className="mt-0.5 size-5 shrink-0 text-gold" />Log aktivitas lengkap per orang</li>
+              <li className="flex gap-2"><Icon name="key" className="mt-0.5 size-5 shrink-0 text-gold" />Izin penjaga bisa dipilih satu per satu</li>
             </ul>
           </div>
-          <div className="rounded-3xl bg-white p-4 text-ink shadow-[var(--shadow-lift)] sm:p-5" aria-label="Contoh hasil pemeriksaan">
+          <div className="rounded-lg bg-surface p-4 text-ink shadow-[var(--shadow-lift)] sm:p-5" aria-label="Contoh hasil pemeriksaan">
             <p className="mb-3 flex items-center gap-2 font-bold"><Icon name="shield" className="size-5 text-brand" /> Perlu dicek pagi ini</p>
             <div className="grid gap-2">
               {demoAlerts.map(([sev, title, detail]) => (

@@ -52,7 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-dvh md:grid md:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="hidden md:block">
         <div className="sticky top-0 flex h-dvh flex-col gap-4 overflow-y-auto border-r border-line bg-white/80 p-4 backdrop-blur">
-          <Link href="/app" className="px-2 pt-1 text-xl font-extrabold tracking-tight">Juragan<span className="text-brand">Kos</span></Link>
+          <Link href="/app" className="px-2 pt-1 text-[23px] font-serif font-semibold tracking-[-0.01em] [font-variation-settings:'opsz'_72]">Juragan <span className="text-brand">Kos</span></Link>
           {items.length ? <SideNav items={items} /> : null}
           <div className="mt-auto rounded-xl bg-sunk p-3 text-sm">
             <p className="truncate font-semibold">{user.name || "Pengguna"}</p>
@@ -64,7 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex min-h-[60px] items-center gap-3 border-b border-line bg-bg/85 px-4 backdrop-blur md:px-8">
-          <Link href="/app" className="text-lg font-extrabold tracking-tight md:hidden" aria-label="Juragan Kos, beranda">J<span className="text-brand">K</span></Link>
+          <Link href="/app" className="font-serif text-[22px] font-semibold md:hidden" aria-label="Juragan Kos, beranda">J<span className="text-brand">K</span></Link>
           {active ? <PropSwitcher props={switchList} active={active.prop.id} action={switchProperty} /> : null}
           {planNote ? <Link href="/app/langganan" className={`hidden rounded-full px-3 py-1 text-[13px] font-semibold lg:inline ${planNote.tone === "warn" ? "bg-warn-50 text-warn" : "bg-sunk text-muted ring-1 ring-line"}`}>{planNote.text}</Link> : null}
           <div className="ml-auto flex items-center gap-2">

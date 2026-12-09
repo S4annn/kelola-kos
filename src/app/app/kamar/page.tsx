@@ -22,13 +22,13 @@ export default async function Kamar() {
   const legend: [string, string][] = [["kosong", "Kosong"], ["isi", "Terisi"], ["telat", "Telat bayar"], ["servis", "Perbaikan"]];
   return (
     <>
-      <PageHead title="Kamar" sub={`${rooms.length} kamar. Ketuk pelat pintu untuk detail kamar.`}
+      <PageHead title="Kamar" sub={`${rooms.length} kamar. Ketuk kartu kamar untuk melihat detailnya.`}
         actions={<><Link href="/app/kamar/tambah" className="btn btn-primary"><Icon name="plus" className="size-4" /> Tambah kamar</Link><Link href="/app/kamar/tipe" className="btn">Tipe kamar</Link></>} />
       {rooms.length ? (
         <>
           <div className="mb-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
             {legend.map(([k, l]) => (
-              <span key={k} className="inline-flex items-center gap-2"><i className={`door door-${k} pointer-events-none !aspect-auto !h-5 !w-4 !rounded-t-md !rounded-b-sm !p-0 after:!hidden`} />{l} <b className="text-ink">{counts[k] || 0}</b></span>
+              <span key={k} className="inline-flex items-center gap-2"><i className={`door door-${k} pointer-events-none !aspect-auto !h-5 !w-4 !rounded-t-md !rounded-b-sm !p-0 before:!hidden !pt-0`} />{l} <b className="text-ink">{counts[k] || 0}</b></span>
             ))}
           </div>
           {floors.map((f) => (

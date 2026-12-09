@@ -4,7 +4,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4">
-        <Link href="/" className="text-lg font-extrabold tracking-tight">Juragan<span className="text-brand">Kos</span></Link>
+        <Link href="/" className="text-[22px] font-serif font-semibold tracking-[-0.01em] [font-variation-settings:'opsz'_72]">Juragan <span className="text-brand">Kos</span></Link>
         <Link href="/masuk" className="btn btn-sm">Masuk</Link>
       </header>
       <main className="flex-1">{children}</main>

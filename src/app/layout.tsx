@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: { default: "Juragan Kos", template: "%s | Juragan Kos" },
   description: "Aplikasi untuk pemilik kos: denah kamar, penghuni, tagihan otomatis, pembayaran online, pengingat WhatsApp, dan laporan keuangan.",
 };
-export const viewport: Viewport = { themeColor: "#fbf8f4", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#f3ecdc", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

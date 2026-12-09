@@ -25,7 +25,7 @@ export default async function Setoran() {
         const sum = list.reduce((s, p) => s + p.amount, 0);
         return (
           <div key={uid} className="card mb-4 overflow-hidden">
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-gradient-to-r from-brand-50 to-white px-5 py-4">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-sunk/60 px-5 py-4">
               <div><p className="text-sm font-semibold text-brand-600">{name(uid)}</p><p className="money text-3xl font-extrabold">{rp(sum)}</p><p className="text-[15px] text-muted">{list.length} pembayaran tunai belum disetor, paling lama sejak {fmtDate(todayIn("Asia/Jakarta", new Date(list[0].createdAt)))}</p></div>
             </div>
             <div className="divide">
