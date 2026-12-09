@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
       await db.run(sql`select 1 from booking limit 1`);
       database = "ok, tabel sudah ada";
     } catch (e) {
-      const m = String((e as Error)?.message || e);
+      const m = `${String((e as Error)?.message || e)} ${String((e as { cause?: Error })?.cause?.message || "")}`;
       database = /no such table/i.test(m) ? "terhubung, tapi TABEL BELUM DIBUAT" : /401|unauthor|token/i.test(m) ? "GAGAL: token Turso salah atau kedaluwarsa" : `GAGAL terhubung ke Turso (kode: ${String((e as { code?: string; cause?: { code?: string } })?.code || (e as { cause?: { code?: string } })?.cause?.code || "tidak diketahui")})`;
       problems.push(/no such table/i.test(m) ? "Jalankan dari laptop: TURSO_DATABASE_URL=... TURSO_AUTH_TOKEN=... npx drizzle-kit push" : `Database: ${database}`);
     }
