@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
+// Aplikasi ini sepenuhnya dinamis per pengguna, jadi Cache Components tidak dipakai.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  poweredByHeader: false,
   turbopack: {
     rules: {
       "*.css": {

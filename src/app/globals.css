@@ -1,26 +1,123 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  VOICE: hangat dan rapi, seperti kantor kos yang terang dan bersih
+  IDEA: papan kunci di pos penjaga; tiap kamar adalah pelat pintu bernomor
+  COLOUR: krem terang, putih, terakota (genteng) sebagai aksi utama, hijau toska untuk lunas, mawar untuk telat
+  TYPE: Plus Jakarta Sans (huruf rancangan Indonesia), angka tabular untuk uang
+  DEPTH: kartu putih dengan bayangan lembut berlapis, banner bergradasi hangat, tombol dengan sorot halus
+*/
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: #fbf8f4;
+  --color-surface: #ffffff;
+  --color-sunk: #f6f1ea;
+  --color-ink: #1f1b16;
+  --color-muted: #625a51;
+  --color-line: #ebe2d6;
+  --color-brand: #cc4320;
+  --color-brand-600: #b83a1a;
+  --color-brand-50: #fff1ea;
+  --color-brand-100: #ffe1d4;
+  --color-ok: #0b7563;
+  --color-ok-50: #e3f5f0;
+  --color-late: #be1f45;
+  --color-late-50: #fde8ed;
+  --color-warn: #9a5b00;
+  --color-warn-50: #fdf2d8;
+  --shadow-card: 0 1px 2px rgb(64 38 18 / 0.05), 0 6px 20px -6px rgb(64 38 18 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(64 38 18 / 0.06), 0 14px 32px -10px rgb(64 38 18 / 0.18);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-bg text-ink antialiased;
+    font-feature-settings: "tnum" 0;
+    background-image: radial-gradient(1200px 500px at 85% -10%, #ffe9dd 0%, transparent 60%), radial-gradient(900px 400px at -10% 0%, #fff6e8 0%, transparent 55%);
+    background-attachment: fixed;
   }
+  a, button, summary, select, label[for], input[type="checkbox"], input[type="radio"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
+  h1 { @apply text-[26px] sm:text-[32px] font-bold leading-tight tracking-tight; text-wrap: balance; }
+  h2 { @apply text-lg font-bold leading-snug; }
+  input, select, textarea {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base text-ink shadow-[inset_0_1px_2px_rgb(64_38_18/0.05)];
+    min-height: 46px;
+  }
+  input:hover, select:hover, textarea:hover { border-color: #d6c8b6; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 4px var(--color-brand-100); }
+  input[type="checkbox"] { width: 22px; height: 22px; min-height: 22px; padding: 0; accent-color: var(--color-brand); box-shadow: none; flex: none; }
+  textarea { min-height: 96px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .card { @apply rounded-2xl border border-line/80 bg-surface; box-shadow: var(--shadow-card); }
+  .card-pad { @apply p-4 sm:p-5; }
+  .hero {
+    @apply relative overflow-hidden rounded-3xl border border-brand-100 p-5 sm:p-7;
+    background: linear-gradient(135deg, #fff4ec 0%, #ffe6d8 55%, #ffd9c6 100%);
+    box-shadow: var(--shadow-card);
+  }
+  .hero::after {
+    content: ""; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 255 255 / 0.7), transparent 70%); pointer-events: none;
+  }
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 text-[15px] font-semibold whitespace-nowrap text-ink transition;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 1px 2px rgb(64 38 18 / 0.08);
+  }
+  .btn:hover { @apply border-[#d6c8b6] bg-sunk; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    @apply border-brand-600 text-white;
+    background: linear-gradient(180deg, #db5430 0%, var(--color-brand) 100%);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 6px 14px -6px rgb(204 67 32 / 0.6);
+  }
+  .btn-primary:hover { background: linear-gradient(180deg, #cf4a26 0%, var(--color-brand-600) 100%); border-color: var(--color-brand-600); }
+  .btn-wa {
+    @apply border-[#0a6a59] text-white;
+    background: linear-gradient(180deg, #11866f 0%, var(--color-ok) 100%);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.2) inset, 0 6px 14px -8px rgb(11 117 99 / 0.7);
+  }
+  .btn-wa:hover { background: linear-gradient(180deg, #0d7a65 0%, #096656 100%); border-color: #096656; }
+  .btn-danger { @apply border-late/40 text-late; }
+  .btn-danger:hover { @apply bg-late-50 border-late; }
+  .btn-sm { @apply min-h-10 px-3 text-sm; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap; }
+  .badge-ok { @apply bg-ok-50 text-ok; }
+  .badge-late { @apply bg-late-50 text-late; }
+  .badge-warn { @apply bg-warn-50 text-warn; }
+  .badge-mute { @apply bg-sunk text-muted ring-1 ring-line; }
+  .label { @apply grid gap-1.5 text-sm font-semibold; }
+  .hint { @apply text-[13px] font-normal text-muted; }
+  .row-link { @apply flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition hover:bg-sunk/70 sm:px-5; }
+  .divide { @apply divide-y divide-line; }
+  .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .link { @apply font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand; }
+  .fieldset { @apply grid gap-4 rounded-2xl border border-line bg-sunk/40 p-4; }
+  .legend { @apply px-1 text-sm font-bold; }
+
+  /* Pelat pintu */
+  .door {
+    @apply relative flex aspect-[4/5] flex-col justify-between rounded-t-[22px] rounded-b-md border p-3 text-left transition;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 8px 18px -10px rgb(64 38 18 / 0.45);
+  }
+  .door:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, var(--shadow-lift); }
+  .door::after { content: ""; position: absolute; right: 12px; top: 54%; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.55; box-shadow: 0 1px 1px rgb(0 0 0 / 0.2); }
+  .door-isi { @apply border-[#2b2620] text-white; background: linear-gradient(170deg, #3a332b 0%, #221e19 100%); }
+  .door-telat { @apply border-late text-white; background: linear-gradient(170deg, #d9365b 0%, #b01c40 100%); }
+  .door-kosong { @apply border-dashed border-[#cdbfae] bg-white/70 text-ink; box-shadow: none; }
+  .door-servis { @apply border-[#d7b46a] text-ink; background: repeating-linear-gradient(135deg, #fff7e3 0 8px, #fbe8bd 8px 10px); }
+  .door-off { @apply border-dotted border-line bg-sunk text-muted; box-shadow: none; }
+}
+
+@media print {
+  body { background: #fff !important; }
+  .no-print { display: none !important; }
+  .card { box-shadow: none !important; }
 }

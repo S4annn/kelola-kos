@@ -1,0 +1,20 @@
+import Link from "next/link";
+
+export default function PublicLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4">
+        <Link href="/" className="text-lg font-extrabold tracking-tight">Kelola<span className="text-brand">Kos</span></Link>
+        <Link href="/masuk" className="btn btn-sm">Masuk</Link>
+      </header>
+      <main className="flex-1">{children}</main>
+      <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-sm text-muted">
+        <p>Kelola Kos, aplikasi pengelolaan kos.</p>
+        <nav className="flex gap-4" aria-label="Tautan kaki">
+          <Link className="hover:text-ink" href="/privasi">Kebijakan privasi</Link>
+          <Link className="hover:text-ink" href="/ketentuan">Ketentuan layanan</Link>
+        </nav>
+      </footer>
+    </div>
+  );
+}
