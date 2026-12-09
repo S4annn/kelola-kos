@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { rp } from "@/lib/billing";
 import { BackLink, Empty, PageHead } from "@/components/ui";
 import { ConfirmSubmit, MoneyInput, Submit } from "@/components/client";
@@ -8,7 +8,7 @@ import { saveType, deleteType } from "../../actions";
 export const metadata = { title: "Tipe kamar" };
 
 export default async function Tipe({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
-  const ctx = await getPage();
+  const ctx = await getPageWith("rooms");
   const { edit } = await searchParams;
   const t = ctx.types.find((x) => x.id === edit);
   return (

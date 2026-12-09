@@ -7,7 +7,7 @@ import {
 
 const rules: PropRules = { id: "p", dueMode: "move_in", dueDay: 5, graceDays: 3, lateType: "per_day", lateValue: 10000, lateCap: 100000 };
 const contract = (o: Partial<ContractLike> = {}): ContractLike => ({
-  id: "c1", propertyId: "p", tenantId: "t1", roomId: "r1", start: "2026-10-12", period: "monthly", price: 900000, deposit: 500000,
+  id: "c1", propertyId: "p", tenantId: "t1", roomId: "r1", start: "2026-10-12", months: 1, price: 900000, deposit: 500000,
   dueDay: 12, status: "active", depositHeld: 0, endDate: null, ...o,
 });
 let n = 0;

@@ -9,7 +9,7 @@ import { token } from "@/lib/crypto";
 /** Catat pembayaran dan bagikan ke tagihan terbuka penghuni (tagihan `first` didahulukan). */
 export async function recordPaymentCore(a: {
   propertyId: string; tenantId: string; amount: number; date: string;
-  method: "tunai" | "transfer" | "qris" | "online" | "deposit"; note?: string; first?: string; gatewayRef?: string; gatewayFee?: number;
+  method: "tunai" | "transfer" | "qris" | "online" | "deposit"; note?: string; first?: string; gatewayRef?: string; gatewayFee?: number; recordedBy?: string;
 }) {
   const [tInv, allPays] = await Promise.all([
     db.select().from(invoices).where(and(eq(invoices.propertyId, a.propertyId), eq(invoices.tenantId, a.tenantId))),
@@ -21,7 +21,7 @@ export async function recordPaymentCore(a: {
   const no = (await numberer(a.propertyId, "KW"))();
   const [row] = await db.insert(payments).values({
     id: p.id, propertyId: a.propertyId, tenantId: a.tenantId, no, amount: a.amount, date: a.date, method: a.method,
-    note: a.note || "", alloc: p.alloc, status: "ok", gatewayRef: a.gatewayRef || null, gatewayFee: a.gatewayFee || 0, receiptCode: token(9),
+    note: a.note || "", alloc: p.alloc, status: "ok", gatewayRef: a.gatewayRef || null, gatewayFee: a.gatewayFee || 0, receiptCode: token(9), recordedBy: a.recordedBy || null,
   }).onConflictDoNothing().returning();
   return row;
 }

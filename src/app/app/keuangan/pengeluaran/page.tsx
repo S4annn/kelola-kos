@@ -1,4 +1,4 @@
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { BackLink, PageHead } from "@/components/ui";
 import { MoneyInput, Submit } from "@/components/client";
 import { addExpense } from "../../actions";
@@ -7,7 +7,7 @@ export const metadata = { title: "Catat pengeluaran" };
 const CATS = ["Listrik PLN", "Air PDAM", "Internet", "Kebersihan", "Gaji penjaga", "Perbaikan", "Pajak PBB", "Pembelian barang", "Lain-lain"];
 
 export default async function Pengeluaran() {
-  const ctx = await getPage();
+  const ctx = await getPageWith("expense");
   return (
     <div className="max-w-xl">
       <BackLink href="/app/keuangan">Keuangan</BackLink>

@@ -1,4 +1,4 @@
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { BackLink, PageHead } from "@/components/ui";
 import { Submit } from "@/components/client";
 import { createTicket } from "../../actions";
@@ -6,7 +6,7 @@ import { createTicket } from "../../actions";
 export const metadata = { title: "Laporkan kerusakan" };
 
 export default async function Baru() {
-  const ctx = await getPage();
+  const ctx = await getPageWith("tickets");
   const rooms = [...ctx.rooms].sort((a, b) => a.number.localeCompare(b.number, "id", { numeric: true }));
   return (
     <div className="max-w-xl">

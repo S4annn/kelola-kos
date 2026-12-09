@@ -6,9 +6,9 @@ export default function Ketentuan() {
       <h1>Ketentuan layanan</h1>
       <p className="text-muted">Halaman ini perlu ditinjau dan disesuaikan oleh pengelola layanan sebelum dipakai umum.</p>
       <h2>Layanan</h2>
-      <p>Kelola Kos membantu pemilik kos mencatat kamar, penghuni, tagihan, dan pembayaran. Pemilik kos bertanggung jawab atas kebenaran data yang dimasukkan dan atas persetujuan penghuni untuk menyimpan data mereka.</p>
+      <p>Juragan Kos membantu pemilik kos mencatat kamar, penghuni, tagihan, dan pembayaran. Pemilik kos bertanggung jawab atas kebenaran data yang dimasukkan dan atas persetujuan penghuni untuk menyimpan data mereka.</p>
       <h2>Pembayaran online</h2>
-      <p>Pembayaran online diproses oleh Midtrans memakai akun Midtrans milik pemilik kos. Dana masuk langsung ke akun Midtrans pemilik kos sesuai ketentuan Midtrans. Kelola Kos tidak memegang dana penghuni.</p>
+      <p>Pembayaran online diproses oleh Midtrans memakai akun Midtrans milik pemilik kos. Dana masuk langsung ke akun Midtrans pemilik kos sesuai ketentuan Midtrans. Juragan Kos tidak memegang dana penghuni.</p>
       <h2>Ketersediaan</h2>
       <p>Layanan disediakan apa adanya. Pemilik kos disarankan rutin mengunduh laporan dan data penting.</p>
     </article>

@@ -1,4 +1,4 @@
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { own } from "@/lib/server";
 import { fmtDate } from "@/lib/billing";
 import { BackLink, KV, PageHead } from "@/components/ui";
@@ -8,7 +8,7 @@ import { updateTicket } from "../../actions";
 const ST: Record<string, string> = { new: "Baru", work: "Dikerjakan", wait: "Menunggu barang", done: "Selesai", rejected: "Ditolak" };
 
 export default async function Tiket({ params }: { params: Promise<{ id: string }> }) {
-  const ctx = await getPage();
+  const ctx = await getPageWith("tickets");
   const { id } = await params;
   const t = own(ctx.tickets.find((x) => x.id === id), ctx.prop);
   return (

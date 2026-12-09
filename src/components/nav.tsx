@@ -4,28 +4,20 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/ui";
 
-export const NAV: { href: string; label: string; icon: string }[] = [
-  { href: "/app", label: "Beranda", icon: "home" },
-  { href: "/app/kamar", label: "Kamar", icon: "door" },
-  { href: "/app/tagihan", label: "Tagihan", icon: "receipt" },
-  { href: "/app/penghuni", label: "Penghuni", icon: "people" },
-  { href: "/app/keuangan", label: "Keuangan", icon: "chart" },
-  { href: "/app/perbaikan", label: "Perbaikan", icon: "wrench" },
-  { href: "/app/pengumuman", label: "Pengumuman", icon: "megaphone" },
-  { href: "/app/pengaturan", label: "Pengaturan", icon: "gear" },
-];
+export type NavItem = { href: string; label: string; icon: string; badge?: number };
 const isActive = (path: string, href: string) => (href === "/app" ? path === "/app" : path === href || path.startsWith(href + "/"));
 
-export function SideNav() {
+export function SideNav({ items }: { items: NavItem[] }) {
   const path = usePathname();
   return (
     <nav aria-label="Menu utama" className="grid gap-1">
-      {NAV.map((n) => {
+      {items.map((n) => {
         const on = isActive(path, n.href);
         return (
           <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined}
             className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition ${on ? "bg-brand-50 text-brand-600 ring-1 ring-brand-100" : "text-muted hover:bg-sunk hover:text-ink"}`}>
-            <Icon name={n.icon} /> {n.label}
+            <Icon name={n.icon} /> <span className="flex-1">{n.label}</span>
+            {n.badge ? <span className="rounded-full bg-late px-2 text-[12px] leading-5 font-bold text-white">{n.badge}</span> : null}
           </Link>
         );
       })}
@@ -33,10 +25,10 @@ export function SideNav() {
   );
 }
 
-export function BottomNav() {
+export function BottomNav({ items }: { items: NavItem[] }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const main = NAV.slice(0, 4), more = NAV.slice(4);
+  const main = items.slice(0, 4), more = items.slice(4);
   const moreOn = more.some((n) => isActive(path, n.href));
   return (
     <>
@@ -46,7 +38,8 @@ export function BottomNav() {
             {more.map((n) => (
               <Link key={n.href} href={n.href} role="menuitem" onClick={() => setOpen(false)} aria-current={isActive(path, n.href) ? "page" : undefined}
                 className={`flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold ${isActive(path, n.href) ? "bg-brand-50 text-brand-600" : "hover:bg-sunk"}`}>
-                <Icon name={n.icon} /> {n.label}
+                <Icon name={n.icon} /> <span className="flex-1">{n.label}</span>
+                {n.badge ? <span className="rounded-full bg-late px-2 text-[12px] leading-5 font-bold text-white">{n.badge}</span> : null}
               </Link>
             ))}
           </div>
@@ -63,7 +56,8 @@ export function BottomNav() {
           );
         })}
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu"
-          className={`flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${moreOn || open ? "text-brand" : "text-muted"}`}>
+          className={`relative flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${moreOn || open ? "text-brand" : "text-muted"}`}>
+          {more.some((n) => n.badge) ? <span className="absolute top-2 right-[30%] size-2.5 rounded-full bg-late" aria-label="ada yang perlu dicek" /> : null}
           <Icon name="menu" className="size-[22px]" /> Lainnya
         </button>
       </nav>

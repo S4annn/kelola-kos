@@ -9,6 +9,9 @@ export default function Privasi() {
       <ul>
         <li>Akun pemilik kos dari Google: nama, alamat email, dan foto profil.</li>
         <li>Data yang dimasukkan pemilik kos: kamar, penghuni (nama, nomor WhatsApp, kontak darurat, pekerjaan, kota asal, plat kendaraan), tagihan, pembayaran, pengeluaran, dan catatan perbaikan.</li>
+        <li>Akun penjaga: email Google yang didaftarkan pemilik, izin yang diberikan, dan log aktivitas setiap tindakan penjaga (waktu, jenis tindakan, nominal). Log ini bisa dilihat pemilik kos.</li>
+        <li>Booking dari halaman publik kos: nama, nomor WhatsApp, email, tanggal masuk, dan pesan calon penghuni. Data ini hanya terlihat oleh pemilik dan penjaga kos tersebut.</li>
+        <li>Laporan kerusakan dan pengajuan keluar yang dikirim penghuni lewat portal penghuni.</li>
         <li>Status pembayaran online dari Midtrans untuk tagihan yang dibayar lewat link bayar.</li>
       </ul>
       <h2>Penggunaan data</h2>

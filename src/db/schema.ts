@@ -1,6 +1,8 @@
 import { sqliteTable, text, integer, real, primaryKey, uniqueIndex, index } from "drizzle-orm/sqlite-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 import type { Alloc, Item, TicketLog, CheckoutInfo } from "@/lib/billing";
+import { randomBytes } from "node:crypto";
+const rnd = () => randomBytes(18).toString("base64url");
 
 const id = () => text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
 const created = () => text("created_at").notNull().$defaultFn(() => new Date().toISOString());
@@ -57,6 +59,10 @@ export const ownerSettings = sqliteTable("owner_settings", {
   midtransClientKey: text("midtrans_client_key"),
   midtransProduction: integer("midtrans_production", { mode: "boolean" }).notNull().default(false),
   midtransFeeToTenant: integer("midtrans_fee_to_tenant", { mode: "boolean" }).notNull().default(false),
+  plan: text("plan").$type<"gratis" | "juragan" | "plus">().notNull().default("gratis"),
+  planUntil: text("plan_until"),
+  trialUntil: text("trial_until"),
+  digestEmail: integer("digest_email", { mode: "boolean" }).notNull().default(true),
 });
 
 /* ---------- Kos ---------- */
@@ -80,6 +86,10 @@ export const properties = sqliteTable(
     waterRate: integer("water_rate").notNull().default(0),
     noticeRule: integer("notice_rule", { mode: "boolean" }).notNull().default(true),
     rules: text("rules").notNull().default(""),
+    slug: text("slug").unique(),
+    isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
+    description: text("description").notNull().default(""),
+    dpAmount: integer("dp_amount").notNull().default(0),
     demo: integer("demo", { mode: "boolean" }).notNull().default(false),
     createdAt: created(),
   },
@@ -108,6 +118,7 @@ export const rooms = sqliteTable(
     floor: integer("floor").notNull().default(1),
     status: text("status").$type<"vacant" | "maintenance" | "inactive">().notNull().default("vacant"),
     priceOverride: integer("price_override").notNull().default(0),
+    statusSince: text("status_since"),
   },
   (t) => [uniqueIndex("room_number_uq").on(t.propertyId, t.number)],
 );
@@ -126,6 +137,7 @@ export const tenants = sqliteTable(
     emName: text("em_name").notNull().default(""),
     emPhone: text("em_phone").notNull().default(""),
     notes: text("notes").notNull().default(""),
+    portalToken: text("portal_token").notNull().unique().$defaultFn(rnd),
     createdAt: created(),
   },
   (t) => [index("tenant_prop_idx").on(t.propertyId)],
@@ -139,7 +151,7 @@ export const contracts = sqliteTable(
     tenantId: text("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" }),
     roomId: text("room_id").notNull().references(() => rooms.id, { onDelete: "cascade" }),
     start: text("start").notNull(),
-    period: text("period").$type<"monthly" | "3m" | "6m" | "yearly">().notNull(),
+    months: integer("months").notNull().default(1),
     price: integer("price").notNull(),
     deposit: integer("deposit").notNull().default(0),
     dueDay: integer("due_day").notNull(),
@@ -148,6 +160,7 @@ export const contracts = sqliteTable(
     endDate: text("end_date"),
     noticeDate: text("notice_date"),
     checkout: text("checkout", { mode: "json" }).$type<CheckoutInfo>(),
+    noticeRequest: text("notice_request", { mode: "json" }).$type<{ date: string; at: string; note: string }>(),
     createdAt: created(),
   },
   (t) => [index("contract_prop_idx").on(t.propertyId)],
@@ -193,6 +206,8 @@ export const payments = sqliteTable(
     gatewayRef: text("gateway_ref").unique(),
     gatewayFee: integer("gateway_fee").notNull().default(0),
     receiptCode: text("receipt_code").notNull().unique(),
+    recordedBy: text("recorded_by"),
+    handoverId: text("handover_id"),
     createdAt: created(),
   },
   (t) => [index("payment_prop_idx").on(t.propertyId)],
@@ -200,8 +215,13 @@ export const payments = sqliteTable(
 
 export const gatewayOrders = sqliteTable("gateway_order", {
   orderId: text("order_id").primaryKey(),
-  invoiceId: text("invoice_id").notNull(),
-  propertyId: text("property_id").notNull().references(() => properties.id, { onDelete: "cascade" }),
+  kind: text("kind").$type<"invoice" | "booking" | "plan">().notNull().default("invoice"),
+  invoiceId: text("invoice_id"),
+  bookingId: text("booking_id"),
+  userId: text("user_id"),
+  planTier: text("plan_tier"),
+  planMonths: integer("plan_months"),
+  propertyId: text("property_id").references(() => properties.id, { onDelete: "cascade" }),
   amount: integer("amount").notNull(),
   fee: integer("fee").notNull().default(0),
   status: text("status").notNull().default("pending"),
@@ -235,6 +255,8 @@ export const tickets = sqliteTable("ticket", {
   status: text("status").$type<"new" | "work" | "wait" | "done" | "rejected">().notNull().default("new"),
   cost: integer("cost").notNull().default(0),
   expenseId: text("expense_id"),
+  source: text("source").$type<"owner" | "staff" | "tenant">().notNull().default("owner"),
+  tenantId: text("tenant_id"),
   log: text("log", { mode: "json" }).$type<TicketLog[]>().notNull(),
   createdAt: text("created_at").notNull(),
   doneAt: text("done_at"),
@@ -261,6 +283,95 @@ export const meters = sqliteTable("meter", {
   date: text("date").notNull(),
 });
 
+/* ---------- Penjaga, aktivitas, kejanggalan ---------- */
+export type StaffPerms = { checkin: boolean; payment: boolean; billing: boolean; expense: boolean; finance: boolean; rooms: boolean; tickets: boolean; notices: boolean };
+export const members = sqliteTable(
+  "member",
+  {
+    id: id(),
+    propertyId: text("property_id").notNull().references(() => properties.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    name: text("name").notNull().default(""),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    perms: text("perms", { mode: "json" }).$type<StaffPerms>().notNull(),
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    createdAt: created(),
+  },
+  (t) => [uniqueIndex("member_uq").on(t.propertyId, t.email)],
+);
+
+export const activity = sqliteTable(
+  "activity",
+  {
+    id: id(),
+    propertyId: text("property_id").notNull().references(() => properties.id, { onDelete: "cascade" }),
+    actorId: text("actor_id"),
+    actorName: text("actor_name").notNull().default(""),
+    role: text("role").$type<"owner" | "staff" | "tenant" | "system">().notNull(),
+    action: text("action").notNull(),
+    summary: text("summary").notNull(),
+    entity: text("entity"),
+    entityId: text("entity_id"),
+    amount: integer("amount"),
+    at: text("at").notNull().$defaultFn(() => new Date().toISOString()),
+  },
+  (t) => [index("activity_prop_idx").on(t.propertyId, t.at)],
+);
+
+export const alerts = sqliteTable(
+  "alert",
+  {
+    id: id(),
+    propertyId: text("property_id").notNull().references(() => properties.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    kind: text("kind").notNull(),
+    severity: text("severity").$type<"high" | "medium" | "low">().notNull(),
+    title: text("title").notNull(),
+    detail: text("detail").notNull().default(""),
+    href: text("href"),
+    amount: integer("amount"),
+    createdAt: created(),
+    reviewedAt: text("reviewed_at"),
+    reviewedBy: text("reviewed_by"),
+    emailedAt: text("emailed_at"),
+  },
+  (t) => [uniqueIndex("alert_key_uq").on(t.propertyId, t.key)],
+);
+
+export const handovers = sqliteTable("handover", {
+  id: id(),
+  propertyId: text("property_id").notNull().references(() => properties.id, { onDelete: "cascade" }),
+  staffUserId: text("staff_user_id").notNull(),
+  amount: integer("amount").notNull(),
+  paymentIds: text("payment_ids", { mode: "json" }).$type<string[]>().notNull(),
+  receivedBy: text("received_by").notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: created(),
+});
+
+export const bookings = sqliteTable(
+  "booking",
+  {
+    id: id(),
+    propertyId: text("property_id").notNull().references(() => properties.id, { onDelete: "cascade" }),
+    typeId: text("type_id"),
+    name: text("name").notNull(),
+    phone: text("phone").notNull(),
+    email: text("email").notNull().default(""),
+    moveIn: text("move_in").notNull(),
+    months: integer("months").notNull().default(1),
+    note: text("note").notNull().default(""),
+    status: text("status").$type<"new" | "approved" | "rejected" | "converted" | "cancelled">().notNull().default("new"),
+    dpAmount: integer("dp_amount").notNull().default(0),
+    dpPaid: integer("dp_paid").notNull().default(0),
+    dpRef: text("dp_ref"),
+    token: text("token").notNull().unique().$defaultFn(rnd),
+    tenantId: text("tenant_id"),
+    createdAt: created(),
+  },
+  (t) => [index("booking_prop_idx").on(t.propertyId)],
+);
+
 export type Property = typeof properties.$inferSelect;
 export type RoomType = typeof roomTypes.$inferSelect;
 export type Room = typeof rooms.$inferSelect;
@@ -272,3 +383,8 @@ export type Expense = typeof expenses.$inferSelect;
 export type Ticket = typeof tickets.$inferSelect;
 export type Notice = typeof notices.$inferSelect;
 export type Meter = typeof meters.$inferSelect;
+export type Member = typeof members.$inferSelect;
+export type Activity = typeof activity.$inferSelect;
+export type Alert = typeof alerts.$inferSelect;
+export type Booking = typeof bookings.$inferSelect;
+export type OwnerSettings = typeof ownerSettings.$inferSelect;

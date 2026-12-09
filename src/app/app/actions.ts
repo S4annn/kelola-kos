@@ -6,12 +6,17 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   properties, ownerSettings, roomTypes, rooms, tenants, contracts, invoices, payments, expenses, tickets, notices, meters, gatewayOrders,
+  members, alerts, handovers, bookings, type StaffPerms,
 } from "@/db/schema";
-import { requireProp, requireUser, own, flash, today, runEngine, numberer, loadAll } from "@/lib/server";
+import { requireProp, requireUser, own, flash, today, runEngine, numberer, loadAll, logActivity, accessibleProps, getSettings, ownerRoomCount, DEFAULT_STAFF_PERMS, type Ctx } from "@/lib/server";
+import { PLANS, yearlyPrice, type Tier } from "@/lib/plans";
+import { createSnap } from "@/lib/midtrans";
+import { baseUrl } from "@/lib/messages";
+import { runDetector } from "@/lib/detector";
 import { recordPaymentCore } from "@/lib/payments";
 import {
   firstInvoicePlan, rentInvoiceId, checkoutSummary, leftOf, depositItem, unpaidDeposit, paidMap, addDays, total,
-  type InvoiceLike, type PaymentLike, type ContractLike, type Period, type Item, DEFAULT_TEMPLATES, toInt,
+  type InvoiceLike, type PaymentLike, type ContractLike, type Item, DEFAULT_TEMPLATES, toInt,
 } from "@/lib/billing";
 import { encrypt, token } from "@/lib/crypto";
 import { seedDemo } from "@/lib/demo";
@@ -20,11 +25,18 @@ import { seedDemo } from "@/lib/demo";
 const s = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
 const n = (fd: FormData, k: string) => toInt(fd.get(k));
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
-const PERIODS: Period[] = ["monthly", "3m", "6m", "yearly"];
 async function fail(message: string, to: string): Promise<never> {
   await flash(message, "error");
   redirect(to);
 }
+/** Pastikan pengguna boleh melakukan tindakan ini di kos aktif. */
+async function guard(perm: keyof StaffPerms | "owner" | "any", back = "/app"): Promise<Ctx> {
+  const ctx = await requireProp();
+  const ok = perm === "any" || (perm === "owner" ? ctx.role === "owner" : ctx.can(perm));
+  if (!ok) await fail("Kamu tidak punya izin untuk tindakan ini. Minta pemilik kos menambahkan izinnya.", back);
+  return ctx;
+}
+const log = (ctx: Ctx, action: string, summary: string, extra: { entity?: string; entityId?: string; amount?: number } = {}) => logActivity(ctx, action, summary, extra);
 async function done(message: string, to: string): Promise<never> {
   revalidatePath("/app", "layout");
   await flash(message);
@@ -51,14 +63,16 @@ export async function createDemo() {
 export async function switchProperty(fd: FormData) {
   const user = await requireUser();
   const id = s(fd, "id");
-  const [p] = await db.select().from(properties).where(and(eq(properties.id, id), eq(properties.ownerId, user.id)));
-  if (p) await db.update(ownerSettings).set({ activePropertyId: p.id }).where(eq(ownerSettings.userId, user.id));
+  const list = await accessibleProps(user);
+  await getSettings(user.id);
+  if (list.some((a) => a.prop.id === id)) await db.update(ownerSettings).set({ activePropertyId: id }).where(eq(ownerSettings.userId, user.id));
   revalidatePath("/app", "layout");
   redirect("/app");
 }
 
 export async function updateProperty(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("owner");
+  const { prop } = ctx;
   const lateType = s(fd, "lateType");
   await db.update(properties).set({
     name: s(fd, "name", 80) || prop.name,
@@ -83,7 +97,8 @@ export async function updateProperty(fd: FormData) {
 }
 
 export async function deleteProperty(fd: FormData) {
-  const { prop, user } = await requireProp();
+  const ctx = await guard("owner");
+  const { prop, user } = ctx;
   if (s(fd, "confirm") !== prop.name) await fail("Nama kos yang diketik tidak cocok.", "/app/pengaturan");
   await db.delete(properties).where(and(eq(properties.id, prop.id), eq(properties.ownerId, user.id)));
   await db.update(ownerSettings).set({ activePropertyId: null }).where(eq(ownerSettings.userId, user.id));
@@ -92,7 +107,8 @@ export async function deleteProperty(fd: FormData) {
 
 /* ---------- tipe & kamar ---------- */
 export async function saveType(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("rooms");
+  const { prop } = ctx;
   const id = s(fd, "id");
   const price = n(fd, "price");
   if (!s(fd, "name") || !price) await fail("Isi nama tipe dan harga bulanan.", id ? `/app/kamar/tipe?edit=${id}` : "/app/kamar/tipe");
@@ -110,7 +126,8 @@ export async function saveType(fd: FormData) {
 }
 
 export async function deleteType(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("rooms");
+  const { prop } = ctx;
   const [t] = await db.select().from(roomTypes).where(eq(roomTypes.id, s(fd, "id")));
   own(t, prop);
   const used = await db.select({ id: rooms.id }).from(rooms).where(eq(rooms.typeId, t.id));
@@ -120,7 +137,8 @@ export async function deleteType(fd: FormData) {
 }
 
 export async function addRooms(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("rooms");
+  const { prop } = ctx;
   const typeId = s(fd, "typeId");
   const [t] = await db.select().from(roomTypes).where(eq(roomTypes.id, typeId));
   own(t, prop);
@@ -134,12 +152,15 @@ export async function addRooms(fd: FormData) {
   }
   const have = new Set((await db.select({ number: rooms.number }).from(rooms).where(eq(rooms.propertyId, prop.id))).map((r) => r.number));
   const fresh = [...new Set(nums)].filter((x) => !have.has(x));
+  const used = await ownerRoomCount(prop.ownerId);
+  if (used + fresh.length > ctx.plan.def.maxRooms) await fail(`Paket ${ctx.plan.trial ? "uji coba" : ctx.plan.def.name} maksimal ${ctx.plan.def.maxRooms} kamar untuk semua kos. Sekarang ${used} kamar.`, ctx.role === "owner" ? "/app/langganan" : "/app/kamar");
   if (fresh.length) await db.insert(rooms).values(fresh.map((number) => ({ propertyId: prop.id, typeId, number, floor: Math.max(0, n(fd, "floor")) })));
   await done(fresh.length ? `${fresh.length} kamar ditambahkan.` : "Semua nomor itu sudah ada.", "/app/kamar");
 }
 
 export async function updateRoom(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("rooms");
+  const { prop } = ctx;
   const [r] = await db.select().from(rooms).where(eq(rooms.id, s(fd, "id")));
   own(r, prop);
   const number = s(fd, "number", 12);
@@ -150,7 +171,11 @@ export async function updateRoom(fd: FormData) {
   const [dupe] = await db.select({ id: rooms.id }).from(rooms).where(and(eq(rooms.propertyId, prop.id), eq(rooms.number, number)));
   if (dupe && dupe.id !== r.id) await fail(`Nomor ${number} sudah dipakai kamar lain.`, `/app/kamar/${r.id}`);
   const [t] = await db.select().from(roomTypes).where(eq(roomTypes.id, s(fd, "typeId")));
+  const newStatus = ["vacant", "maintenance", "inactive"].includes(status) ? status : "vacant";
+  if (newStatus !== r.status) await log(ctx, "room_status", `Kamar ${r.number}: ${r.status} menjadi ${newStatus}`, { entity: "room", entityId: r.id });
+  if (r.priceOverride !== n(fd, "priceOverride")) await log(ctx, "room_price", `Kamar ${r.number}: harga khusus menjadi Rp ${n(fd, "priceOverride").toLocaleString("id-ID")}`, { entity: "room", entityId: r.id });
   await db.update(rooms).set({
+    statusSince: newStatus !== r.status ? today() : r.statusSince,
     number, floor: Math.max(0, n(fd, "floor")), typeId: t && t.propertyId === prop.id ? t.id : r.typeId,
     priceOverride: n(fd, "priceOverride"), status: ["vacant", "maintenance", "inactive"].includes(status) ? status : "vacant",
   }).where(eq(rooms.id, r.id));
@@ -158,7 +183,8 @@ export async function updateRoom(fd: FormData) {
 }
 
 export async function deleteRoom(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("rooms");
+  const { prop } = ctx;
   const [r] = await db.select().from(rooms).where(eq(rooms.id, s(fd, "id")));
   own(r, prop);
   const [any] = await db.select({ id: contracts.id }).from(contracts).where(eq(contracts.roomId, r.id));
@@ -169,26 +195,27 @@ export async function deleteRoom(fd: FormData) {
 
 /* ---------- penghuni ---------- */
 export async function checkin(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("checkin");
+  const { prop } = ctx;
   const back = "/app/checkin";
   const [r] = await db.select().from(rooms).where(eq(rooms.id, s(fd, "roomId")));
   own(r, prop);
   const [busy] = await db.select({ id: contracts.id }).from(contracts).where(and(eq(contracts.roomId, r.id), eq(contracts.status, "active")));
   if (busy || r.status !== "vacant") await fail(`Kamar ${r.number} tidak tersedia.`, back);
-  const name = s(fd, "name", 80), start = s(fd, "start"), price = n(fd, "price"), period = s(fd, "period") as Period;
+  const name = s(fd, "name", 80), start = s(fd, "start"), price = n(fd, "price"), months = Math.round(n(fd, "months"));
   if (!name) await fail("Isi nama penghuni.", back);
   if (!isDate(start)) await fail("Isi tanggal masuk.", back);
   if (!price) await fail("Isi harga sewa.", back);
-  if (!PERIODS.includes(period)) await fail("Pilih periode bayar.", back);
+  if (months < 1 || months > 12) await fail("Pilih lama sewa 1 sampai 12 bulan.", back);
   const existing = fd.get("existing") === "on";
   const deposit = n(fd, "deposit");
   const [t] = await db.insert(tenants).values({
     propertyId: prop.id, name, phone: s(fd, "phone", 30), email: s(fd, "email", 120), job: s(fd, "job", 80), origin: s(fd, "origin", 80),
     plate: s(fd, "plate", 20), emName: s(fd, "emName", 80), emPhone: s(fd, "emPhone", 30), notes: s(fd, "notes", 1000),
   }).returning();
-  const fixed = prop.dueMode === "fixed" && period === "monthly";
+  const fixed = prop.dueMode === "fixed" && months === 1;
   const c: ContractLike = {
-    id: crypto.randomUUID(), propertyId: prop.id, tenantId: t.id, roomId: r.id, start, period, price, deposit,
+    id: crypto.randomUUID(), propertyId: prop.id, tenantId: t.id, roomId: r.id, start, months, price, deposit,
     dueDay: fixed ? prop.dueDay : Number(start.slice(8, 10)), status: "active", depositHeld: existing ? deposit : 0, endDate: null,
   };
   await db.insert(contracts).values(c);
@@ -199,15 +226,29 @@ export async function checkin(fd: FormData) {
     id: invId, propertyId: prop.id, contractId: c.id, tenantId: t.id, roomId: r.id, no, type: "rent",
     periodStart: plan.start, periodEnd: plan.end, due: plan.due, items: plan.items, payToken: token(),
   });
+  await log(ctx, "checkin", `${name} check-in kamar ${r.number}, Rp ${price.toLocaleString("id-ID")} per ${months} bulan`, { entity: "tenant", entityId: t.id, amount: price });
+  const [rt] = r.typeId ? await db.select().from(roomTypes).where(eq(roomTypes.id, r.typeId)) : [];
+  const listPrice = (r.priceOverride || rt?.price || 0) * months;
+  if (listPrice && price < listPrice * 0.9) await log(ctx, "price_below", `${name} kamar ${r.number}: Rp ${price.toLocaleString("id-ID")}, harga kamar Rp ${listPrice.toLocaleString("id-ID")}`, { entity: "tenant", entityId: t.id, amount: listPrice - price });
+  const bookingId = s(fd, "bookingId");
+  if (bookingId) {
+    const [b] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
+    if (b && b.propertyId === prop.id && b.status !== "converted") {
+      await db.update(bookings).set({ status: "converted", tenantId: t.id }).where(eq(bookings.id, b.id));
+      if (b.dpPaid > 0) await recordPaymentCore({ propertyId: prop.id, tenantId: t.id, amount: b.dpPaid, date: today(), method: "online", note: "DP booking online", first: invId, gatewayRef: `dp-${b.id}` });
+    }
+  }
   await runEngine(prop);
   await done(`${name} sudah check-in di kamar ${r.number}. Tagihan pertama dibuat.`, `/app/tagihan/${invId}`);
 }
 
 export async function updateTenant(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("checkin");
+  const { prop } = ctx;
   const [t] = await db.select().from(tenants).where(eq(tenants.id, s(fd, "id")));
   own(t, prop);
   if (!s(fd, "name")) await fail("Isi nama penghuni.", `/app/penghuni/${t.id}/ubah`);
+  await log(ctx, "edit_tenant", `Data ${t.name} diubah`, { entity: "tenant", entityId: t.id });
   await db.update(tenants).set({
     name: s(fd, "name", 80), phone: s(fd, "phone", 30), email: s(fd, "email", 120), job: s(fd, "job", 80), origin: s(fd, "origin", 80),
     plate: s(fd, "plate", 20), emName: s(fd, "emName", 80), emPhone: s(fd, "emPhone", 30), notes: s(fd, "notes", 1000),
@@ -216,7 +257,8 @@ export async function updateTenant(fd: FormData) {
 }
 
 export async function setMoveOut(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("checkin");
+  const { prop } = ctx;
   const [c] = await db.select().from(contracts).where(eq(contracts.id, s(fd, "id")));
   own(c, prop);
   if (fd.get("cancel")) {
@@ -226,12 +268,14 @@ export async function setMoveOut(fd: FormData) {
   }
   const date = s(fd, "date");
   if (!isDate(date)) await fail("Isi tanggal keluar.", `/app/penghuni/${c.tenantId}`);
-  await db.update(contracts).set({ endDate: date, noticeDate: c.noticeDate || today() }).where(eq(contracts.id, c.id));
+  await db.update(contracts).set({ endDate: date, noticeDate: c.noticeDate || c.noticeRequest?.at.slice(0, 10) || today() }).where(eq(contracts.id, c.id));
+  await log(ctx, "move_out_plan", `Rencana keluar ${date}`, { entity: "tenant", entityId: c.tenantId });
   await done("Rencana keluar disimpan. Tagihan setelah tanggal itu tidak akan dibuat.", `/app/penghuni/${c.tenantId}`);
 }
 
 export async function checkout(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("checkin");
+  const { prop } = ctx;
   const [c] = await db.select().from(contracts).where(eq(contracts.id, s(fd, "id")));
   own(c, prop);
   const back = `/app/penghuni/${c.tenantId}/keluar`;
@@ -276,6 +320,7 @@ export async function checkout(fd: FormData) {
   const refundOps = tenantPays.filter((p) => leftOf(p as PaymentLike) > 0).map((p) => db.update(payments).set({ alloc: [...p.alloc, { inv: "refund", amt: leftOf(p as PaymentLike) }] }).where(eq(payments.id, p.id)));
   if (refundOps.length) await db.batch(refundOps as [typeof refundOps[number], ...typeof refundOps]);
   await db.update(contracts).set({ status: "ended", endDate: date, checkout: { dep: sum.dep, used: sum.used, refund: sum.refund, owe: sum.still, date, credit } }).where(eq(contracts.id, c.id));
+  await log(ctx, sum.refund > 0 ? "checkout_refund" : "checkout", `Penghuni keluar ${date}, dikembalikan Rp ${sum.refund.toLocaleString("id-ID")}`, { entity: "tenant", entityId: c.tenantId, amount: sum.refund });
   await done(
     sum.still > 0 ? `Penghuni sudah keluar. Masih ada kewajiban yang belum dibayar.` : `Penghuni sudah keluar. Kembalikan Rp ${sum.refund.toLocaleString("id-ID")} ke penghuni.`,
     `/app/penghuni/${c.tenantId}`,
@@ -284,7 +329,8 @@ export async function checkout(fd: FormData) {
 
 /* ---------- tagihan & pembayaran ---------- */
 export async function recordPayment(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("payment");
+  const { prop, user } = ctx;
   const [t] = await db.select().from(tenants).where(eq(tenants.id, s(fd, "tenantId")));
   own(t, prop);
   const amount = n(fd, "amount"), date = s(fd, "date"), method = s(fd, "method");
@@ -292,24 +338,28 @@ export async function recordPayment(fd: FormData) {
   if (!amount) await fail("Isi jumlah pembayaran.", back);
   if (!isDate(date)) await fail("Isi tanggal pembayaran.", back);
   if (!["tunai", "transfer", "qris"].includes(method)) await fail("Pilih cara bayar.", back);
-  const p = await recordPaymentCore({ propertyId: prop.id, tenantId: t.id, amount, date, method: method as "tunai", note: s(fd, "note", 200), first: s(fd, "invoiceId") || undefined });
+  const p = await recordPaymentCore({ propertyId: prop.id, tenantId: t.id, amount, date, method: method as "tunai", note: s(fd, "note", 200), first: s(fd, "invoiceId") || undefined, recordedBy: user.id });
+  await log(ctx, "payment", `${p.no} ${t.name} ${method} Rp ${amount.toLocaleString("id-ID")}`, { entity: "payment", entityId: p.id, amount });
   await done("Pembayaran dicatat.", `/app/pembayaran/${p.id}`);
 }
 
 export async function reversePayment(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("payment");
+  const { prop } = ctx;
   const [p] = await db.select().from(payments).where(eq(payments.id, s(fd, "id")));
   own(p, prop);
   if (p.method === "deposit" || p.method === "online") await fail("Pembayaran dari deposit atau online tidak bisa dibatalkan di sini.", `/app/pembayaran/${p.id}`);
   const reason = s(fd, "reason", 200);
   if (!reason) await fail("Tulis alasan pembatalan.", `/app/pembayaran/${p.id}`);
   await db.update(payments).set({ status: "reversed", reverseReason: reason }).where(eq(payments.id, p.id));
+  await log(ctx, "reverse_payment", `${p.no} Rp ${p.amount.toLocaleString("id-ID")} dibatalkan: ${reason}`, { entity: "payment", entityId: p.id, amount: p.amount });
   await runEngine(prop);
   await done("Pembayaran dibatalkan. Tagihannya kembali belum lunas.", `/app/pembayaran/${p.id}`);
 }
 
 export async function createOtherInvoice(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("billing");
+  const { prop } = ctx;
   const [c] = await db.select().from(contracts).where(and(eq(contracts.tenantId, s(fd, "tenantId")), eq(contracts.status, "active")));
   own(c, prop);
   const amount = n(fd, "amount"), desc = s(fd, "desc", 120), due = s(fd, "due");
@@ -317,12 +367,14 @@ export async function createOtherInvoice(fd: FormData) {
   const id = crypto.randomUUID();
   const no = (await numberer(prop.id, "INV"))();
   await db.insert(invoices).values({ id, propertyId: prop.id, contractId: c.id, tenantId: c.tenantId, roomId: c.roomId, no, type: "other", due, items: [{ kind: "charge", desc, amount }], payToken: token() });
+  await log(ctx, "other_invoice", `${no}: ${desc} Rp ${amount.toLocaleString("id-ID")}`, { entity: "invoice", entityId: id, amount });
   await runEngine(prop);
   await done("Tagihan dibuat.", `/app/tagihan/${id}`);
 }
 
 export async function addInvoiceItem(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("billing");
+  const { prop } = ctx;
   const [i] = await db.select().from(invoices).where(eq(invoices.id, s(fd, "id")));
   own(i, prop);
   const a = n(fd, "amount"), desc = s(fd, "desc", 120), kind = s(fd, "kind") === "discount" ? "discount" : "charge";
@@ -331,20 +383,25 @@ export async function addInvoiceItem(fd: FormData) {
   const items = [...i.items, { kind, desc, amount: kind === "discount" ? -a : a } as Item];
   if (total({ items }) < 0) await fail("Potongan tidak boleh lebih besar dari total tagihan.", `/app/tagihan/${i.id}`);
   await db.update(invoices).set({ items }).where(eq(invoices.id, i.id));
+  await log(ctx, kind === "discount" ? "discount" : "add_item", `${i.no}: ${desc} Rp ${a.toLocaleString("id-ID")}`, { entity: "invoice", entityId: i.id, amount: a });
   await runEngine(prop);
   await done("Rincian ditambahkan.", `/app/tagihan/${i.id}`);
 }
 
 export async function waiveLateFee(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("billing");
+  const { prop } = ctx;
   const [i] = await db.select().from(invoices).where(eq(invoices.id, s(fd, "id")));
   own(i, prop);
+  const fee = i.items.find((x) => x.kind === "late_fee")?.amount || 0;
   await db.update(invoices).set({ items: i.items.filter((x) => x.kind !== "late_fee"), waived: true }).where(eq(invoices.id, i.id));
+  await log(ctx, "waive_fee", `${i.no}: denda Rp ${fee.toLocaleString("id-ID")} dihapus`, { entity: "invoice", entityId: i.id, amount: fee });
   await done("Denda dihapus dan tidak akan dihitung lagi untuk tagihan ini.", `/app/tagihan/${i.id}`);
 }
 
 export async function voidInvoice(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("billing");
+  const { prop } = ctx;
   const [i] = await db.select().from(invoices).where(eq(invoices.id, s(fd, "id")));
   own(i, prop);
   const reason = s(fd, "reason", 200);
@@ -352,17 +409,20 @@ export async function voidInvoice(fd: FormData) {
   const pays = await db.select().from(payments).where(eq(payments.propertyId, prop.id));
   if ((paidMap(pays as PaymentLike[]).get(i.id) || 0) > 0) await fail("Tagihan yang sudah ada pembayarannya tidak bisa dibatalkan. Batalkan pembayarannya dulu.", `/app/tagihan/${i.id}`);
   await db.update(invoices).set({ status: "void", voidReason: reason }).where(eq(invoices.id, i.id));
+  await log(ctx, "void_invoice", `${i.no} Rp ${total(i).toLocaleString("id-ID")} dibatalkan: ${reason}`, { entity: "invoice", entityId: i.id, amount: total(i) });
   await done("Tagihan dibatalkan.", `/app/tagihan/${i.id}`);
 }
 
 export async function runEngineNow() {
-  const { prop } = await requireProp();
+  const ctx = await guard("any");
+  const { prop } = ctx;
   const created = await runEngine(prop);
   await done(created ? `${created} tagihan baru dibuat.` : "Semua tagihan sudah terbaru.", "/app/tagihan");
 }
 
 export async function saveMeter(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("checkin");
+  const { prop } = ctx;
   const [r] = await db.select().from(rooms).where(eq(rooms.id, s(fd, "roomId")));
   own(r, prop);
   const back = `/app/kamar/${r.id}/meteran`;
@@ -393,24 +453,29 @@ export async function saveMeter(fd: FormData) {
 
 /* ---------- pengeluaran, perbaikan, pengumuman ---------- */
 export async function addExpense(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("expense");
+  const { prop } = ctx;
   const amount = n(fd, "amount"), date = s(fd, "date"), category = s(fd, "category", 60);
   if (!amount || !isDate(date) || !category) await fail("Isi kategori, tanggal, dan jumlah.", "/app/keuangan/pengeluaran");
   await db.insert(expenses).values({ propertyId: prop.id, amount, date, category, description: s(fd, "description", 200) });
+  await log(ctx, "add_expense", `${category} Rp ${amount.toLocaleString("id-ID")}${s(fd, "description") ? ": " + s(fd, "description", 200) : ""}`, { entity: "expense", amount });
   await done("Pengeluaran dicatat.", `/app/keuangan?bulan=${date.slice(0, 7)}`);
 }
 
 export async function deleteExpense(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("expense");
+  const { prop } = ctx;
   const [e] = await db.select().from(expenses).where(eq(expenses.id, s(fd, "id")));
   own(e, prop);
   await db.delete(expenses).where(eq(expenses.id, e.id));
+  await log(ctx, "delete_expense", `${e.category} Rp ${e.amount.toLocaleString("id-ID")} tanggal ${e.date} dihapus`, { entity: "expense", amount: e.amount });
   if (e.ticketId) await db.update(tickets).set({ expenseId: null }).where(eq(tickets.id, e.ticketId));
   await done("Pengeluaran dihapus.", `/app/keuangan?bulan=${e.date.slice(0, 7)}`);
 }
 
 export async function createTicket(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("tickets");
+  const { prop } = ctx;
   const title = s(fd, "title", 120);
   if (!title) await fail("Tulis masalahnya.", "/app/perbaikan/baru");
   const roomId = s(fd, "roomId");
@@ -424,7 +489,8 @@ export async function createTicket(fd: FormData) {
 }
 
 export async function updateTicket(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("tickets");
+  const { prop } = ctx;
   const [t] = await db.select().from(tickets).where(eq(tickets.id, s(fd, "id")));
   own(t, prop);
   if (fd.get("delete")) {
@@ -445,7 +511,8 @@ export async function updateTicket(fd: FormData) {
 }
 
 export async function createNotice(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("notices");
+  const { prop } = ctx;
   const title = s(fd, "title", 120), body = s(fd, "body", 3000);
   if (!title || !body) await fail("Isi judul dan isi pengumuman.", "/app/pengumuman");
   const [row] = await db.insert(notices).values({ propertyId: prop.id, title, body, date: today() }).returning();
@@ -453,7 +520,8 @@ export async function createNotice(fd: FormData) {
 }
 
 export async function deleteNotice(fd: FormData) {
-  const { prop } = await requireProp();
+  const ctx = await guard("notices");
+  const { prop } = ctx;
   const [row] = await db.select().from(notices).where(eq(notices.id, s(fd, "id")));
   own(row, prop);
   await db.delete(notices).where(eq(notices.id, row.id));
@@ -462,7 +530,8 @@ export async function deleteNotice(fd: FormData) {
 
 /* ---------- pengaturan pemilik ---------- */
 export async function saveTemplates(fd: FormData) {
-  const { user } = await requireProp();
+  const ctx = await guard("owner");
+  const { user } = ctx;
   if (fd.get("reset")) {
     await db.update(ownerSettings).set({ templates: null }).where(eq(ownerSettings.userId, user.id));
     await done("Template dikembalikan ke teks bawaan.", "/app/pengaturan#template");
@@ -475,7 +544,8 @@ export async function saveTemplates(fd: FormData) {
 }
 
 export async function saveMidtrans(fd: FormData) {
-  const { user } = await requireProp();
+  const ctx = await guard("owner");
+  const { user } = ctx;
   if (fd.get("remove")) {
     await db.update(ownerSettings).set({ midtransServerKeyEnc: null, midtransClientKey: null }).where(eq(ownerSettings.userId, user.id));
     await done("Kunci Midtrans dihapus. Link bayar online tidak aktif.", "/app/pengaturan#midtrans");
@@ -502,4 +572,161 @@ export async function deleteDemo() {
   }
   await db.update(ownerSettings).set({ activePropertyId: null }).where(eq(ownerSettings.userId, user.id));
   await done("Kos contoh dihapus.", "/app");
+}
+
+/* ---------- penjaga ---------- */
+const PERM_KEYS: (keyof StaffPerms)[] = ["checkin", "payment", "billing", "expense", "finance", "rooms", "tickets", "notices"];
+const permsFrom = (fd: FormData) => Object.fromEntries(PERM_KEYS.map((k) => [k, fd.get(`perm_${k}`) === "on"])) as StaffPerms;
+
+export async function inviteStaff(fd: FormData) {
+  const ctx = await guard("owner");
+  const back = "/app/penjaga";
+  if (!ctx.plan.def.features.staff) await fail("Akun penjaga tersedia di paket Juragan ke atas.", "/app/langganan");
+  const email = s(fd, "email", 120).toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) await fail("Isi email Google penjaga dengan benar.", back);
+  if (email === (ctx.user.email || "").toLowerCase()) await fail("Itu email akunmu sendiri.", back);
+  const all = await db.select({ id: members.id, propertyId: members.propertyId }).from(members).where(and(inArray(members.propertyId, ctx.access.filter((a) => a.role === "owner").map((a) => a.prop.id)), eq(members.active, true)));
+  if (all.length >= ctx.plan.def.maxStaff) await fail(`Paket ${ctx.plan.def.name} maksimal ${ctx.plan.def.maxStaff} penjaga.`, "/app/langganan");
+  await db.insert(members).values({ propertyId: ctx.prop.id, email, name: s(fd, "name", 60), perms: fd.get("defaults") ? DEFAULT_STAFF_PERMS : permsFrom(fd) })
+    .onConflictDoUpdate({ target: [members.propertyId, members.email], set: { active: true, name: s(fd, "name", 60) } });
+  await log(ctx, "staff_add", `Penjaga ${email} ditambahkan`);
+  await done("Penjaga ditambahkan. Minta dia masuk dengan akun Google tersebut.", back);
+}
+
+export async function updateStaff(fd: FormData) {
+  const ctx = await guard("owner");
+  const [m] = await db.select().from(members).where(eq(members.id, s(fd, "id")));
+  own(m, ctx.prop);
+  if (fd.get("remove")) {
+    await db.update(members).set({ active: false }).where(eq(members.id, m.id));
+    await log(ctx, "staff_remove", `Akses penjaga ${m.email} dicabut`);
+    await done("Akses penjaga dicabut.", "/app/penjaga");
+  }
+  await db.update(members).set({ perms: permsFrom(fd), name: s(fd, "name", 60) || m.name }).where(eq(members.id, m.id));
+  await log(ctx, "staff_perms", `Izin penjaga ${m.email} diubah`);
+  await done("Izin penjaga disimpan.", "/app/penjaga");
+}
+
+/** Pemilik menerima setoran tunai dari penjaga. */
+export async function receiveHandover(fd: FormData) {
+  const ctx = await guard("owner");
+  const staff = s(fd, "staff");
+  const held = (await db.select().from(payments).where(and(eq(payments.propertyId, ctx.prop.id), eq(payments.method, "tunai"), eq(payments.status, "ok"), eq(payments.recordedBy, staff))))
+    .filter((p) => !p.handoverId);
+  if (!held.length) await fail("Tidak ada uang tunai yang perlu disetor.", "/app/setoran");
+  const amount = held.reduce((x, p) => x + p.amount, 0);
+  const received = n(fd, "received");
+  const [h] = await db.insert(handovers).values({ propertyId: ctx.prop.id, staffUserId: staff, amount, paymentIds: held.map((p) => p.id), receivedBy: ctx.user.id, note: s(fd, "note", 200) }).returning();
+  await db.update(payments).set({ handoverId: h.id }).where(inArray(payments.id, held.map((p) => p.id)));
+  await log(ctx, "handover", `Setoran tunai Rp ${amount.toLocaleString("id-ID")} diterima${received && received !== amount ? `, uang yang diterima Rp ${received.toLocaleString("id-ID")}` : ""}`, { amount });
+  if (received && received < amount) {
+    await db.insert(alerts).values({ propertyId: ctx.prop.id, key: `short-${h.id}`, kind: "handover_short", severity: "high", amount: amount - received,
+      title: `Setoran kurang Rp ${(amount - received).toLocaleString("id-ID")}`, detail: `Tercatat Rp ${amount.toLocaleString("id-ID")}, diterima Rp ${received.toLocaleString("id-ID")}.`, href: "/app/setoran" });
+  }
+  await done(received && received < amount ? "Setoran dicatat. Selisihnya masuk daftar pemeriksaan." : "Setoran diterima dan dicatat.", "/app/setoran");
+}
+
+export async function reviewAlert(fd: FormData) {
+  const ctx = await guard("owner");
+  const now = new Date().toISOString();
+  if (fd.get("all")) await db.update(alerts).set({ reviewedAt: now, reviewedBy: ctx.user.id }).where(and(eq(alerts.propertyId, ctx.prop.id)));
+  else {
+    const [a] = await db.select().from(alerts).where(eq(alerts.id, s(fd, "id")));
+    own(a, ctx.prop);
+    await db.update(alerts).set({ reviewedAt: fd.get("undo") ? null : now, reviewedBy: fd.get("undo") ? null : ctx.user.id }).where(eq(alerts.id, a.id));
+  }
+  await done("Ditandai sudah dicek.", "/app/periksa");
+}
+
+export async function runDetectorNow() {
+  const ctx = await guard("owner");
+  if (!ctx.plan.def.features.detector) await fail("Pemeriksaan otomatis tersedia di paket Juragan ke atas.", "/app/langganan");
+  const n2 = await runDetector(ctx.prop);
+  await done(n2 ? "Pemeriksaan selesai." : "Pemeriksaan selesai, tidak ada yang janggal.", "/app/periksa");
+}
+
+export async function toggleDigest(fd: FormData) {
+  const ctx = await guard("owner");
+  await db.update(ownerSettings).set({ digestEmail: fd.get("on") === "1" }).where(eq(ownerSettings.userId, ctx.user.id));
+  await done("Pengaturan email disimpan.", "/app/periksa");
+}
+
+/* ---------- portal penghuni ---------- */
+export async function resetPortal(fd: FormData) {
+  const ctx = await guard("checkin");
+  const [t] = await db.select().from(tenants).where(eq(tenants.id, s(fd, "id")));
+  own(t, ctx.prop);
+  await db.update(tenants).set({ portalToken: token() }).where(eq(tenants.id, t.id));
+  await log(ctx, "portal_reset", `Link portal ${t.name} diganti`, { entity: "tenant", entityId: t.id });
+  await done("Link portal lama tidak berlaku lagi. Kirim link yang baru.", `/app/penghuni/${t.id}`);
+}
+
+export async function applyNoticeRequest(fd: FormData) {
+  const ctx = await guard("checkin");
+  const [c] = await db.select().from(contracts).where(eq(contracts.id, s(fd, "id")));
+  own(c, ctx.prop);
+  if (!c.noticeRequest) await fail("Tidak ada pengajuan keluar.", `/app/penghuni/${c.tenantId}`);
+  if (fd.get("reject")) {
+    await db.update(contracts).set({ noticeRequest: null }).where(eq(contracts.id, c.id));
+    await done("Pengajuan keluar ditolak.", `/app/penghuni/${c.tenantId}`);
+  }
+  await db.update(contracts).set({ endDate: c.noticeRequest!.date, noticeDate: c.noticeRequest!.at.slice(0, 10) }).where(eq(contracts.id, c.id));
+  await log(ctx, "move_out_plan", `Pengajuan keluar ${c.noticeRequest!.date} disetujui`, { entity: "tenant", entityId: c.tenantId });
+  await done("Rencana keluar disetujui.", `/app/penghuni/${c.tenantId}`);
+}
+
+/* ---------- halaman publik & booking ---------- */
+export async function savePublicPage(fd: FormData) {
+  const ctx = await guard("owner");
+  const back = "/app/booking/halaman";
+  const isPublic = fd.get("isPublic") === "on";
+  if (isPublic && !ctx.plan.def.features.booking) await fail("Halaman publik dan booking tersedia di paket Juragan ke atas.", "/app/langganan");
+  const slug = s(fd, "slug", 60).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+  if (isPublic && slug.length < 3) await fail("Alamat halaman minimal 3 huruf (huruf kecil, angka, dan tanda hubung).", back);
+  if (slug) {
+    const [other] = await db.select({ id: properties.id }).from(properties).where(eq(properties.slug, slug));
+    if (other && other.id !== ctx.prop.id) await fail("Alamat itu sudah dipakai kos lain. Coba yang lain.", back);
+  }
+  await db.update(properties).set({ isPublic, slug: slug || null, description: s(fd, "description", 3000), dpAmount: n(fd, "dpAmount") }).where(eq(properties.id, ctx.prop.id));
+  await done(isPublic ? "Halaman publik aktif." : "Pengaturan halaman publik disimpan.", back);
+}
+
+export async function bookingAction(fd: FormData) {
+  const ctx = await guard("checkin");
+  const [b] = await db.select().from(bookings).where(eq(bookings.id, s(fd, "id")));
+  own(b, ctx.prop);
+  const act = s(fd, "act");
+  if (act === "convert") redirect(`/app/checkin?booking=${b.id}`);
+  const status = act === "approve" ? "approved" : act === "reject" ? "rejected" : null;
+  if (!status) await fail("Tindakan tidak dikenal.", "/app/booking");
+  await db.update(bookings).set({ status: status! }).where(eq(bookings.id, b.id));
+  await log(ctx, `booking_${act}`, `Booking ${b.name} ${status === "approved" ? "disetujui" : "ditolak"}`);
+  await done(status === "approved" ? "Booking disetujui. Hubungi calon penghuni lewat WhatsApp." : b.dpPaid ? "Booking ditolak. Kembalikan DP lewat dashboard Midtrans atau transfer." : "Booking ditolak.", "/app/booking");
+}
+
+/* ---------- langganan ---------- */
+export async function startPlanPayment(fd: FormData) {
+  const ctx = await guard("owner");
+  const tier = s(fd, "tier") as Tier;
+  const months = s(fd, "months") === "12" ? 12 : 1;
+  if (!(tier in PLANS) || tier === "gratis") await fail("Pilih paket.", "/app/langganan");
+  const key = process.env.PLATFORM_MIDTRANS_SERVER_KEY;
+  if (!key) await fail("Pembayaran langganan belum dikonfigurasi pengelola aplikasi.", "/app/langganan");
+  const amount = months === 12 ? yearlyPrice(tier) : PLANS[tier].monthly;
+  const orderId = `JK-PLAN-${Date.now().toString(36)}-${token(4)}`.slice(0, 50);
+  const base = await baseUrl();
+  let url = "";
+  try {
+    const snap = await createSnap(key!, ["1", "true"].includes(process.env.PLATFORM_MIDTRANS_PRODUCTION || ""), {
+      orderId, amount, customer: { name: ctx.user.name || "Pemilik kos", email: ctx.user.email || undefined },
+      items: [{ id: `${tier}-${months}`, name: `${PLANS[tier].name} ${months} bulan`, price: amount, quantity: 1 }],
+      finishUrl: `${base}/app/langganan`,
+    });
+    url = snap.redirectUrl;
+  } catch (e) {
+    console.error("plan snap", e);
+    await fail("Halaman pembayaran belum bisa dibuka. Coba lagi beberapa saat lagi.", "/app/langganan");
+  }
+  await db.insert(gatewayOrders).values({ orderId, kind: "plan", userId: ctx.user.id, planTier: tier, planMonths: months, amount, redirectUrl: url });
+  redirect(url);
 }

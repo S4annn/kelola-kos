@@ -1,6 +1,6 @@
-# Kelola Kos
+# Juragan Kos
 
-Aplikasi web untuk pemilik kos: denah kamar, penghuni, tagihan otomatis, pembayaran online lewat Midtrans, pengingat WhatsApp, dan laporan keuangan.
+Aplikasi web untuk pemilik kos: denah kamar, penghuni, tagihan otomatis, pembayaran online lewat Midtrans, pengingat WhatsApp, akun penjaga dengan pemeriksaan harian, portal penghuni, halaman publik dengan booking DP, dan laporan keuangan.
 
 Next.js 16, Turso (libSQL) dengan Drizzle ORM, Auth.js (login Google), Tailwind CSS 4. Siap deploy di Vercel.
 
@@ -16,6 +16,14 @@ Next.js 16, Turso (libSQL) dengan Drizzle ORM, Auth.js (login Google), Tailwind 
 - **Meteran listrik dan air**: biaya ditambahkan ke tagihan sewa berikutnya.
 - **Perbaikan**: papan laporan kerusakan per status, biaya otomatis masuk pengeluaran.
 - **Keuangan**: uang masuk, pendapatan (tanpa deposit yang masih dititipkan), pengeluaran per kategori, laba, tunggakan berdasarkan umur, grafik 6 bulan, unduh CSV dan cadangan JSON.
+- **Akun penjaga**: pemilik mendaftarkan email Google penjaga dan memilih izinnya (check-in, catat bayar, tagihan, pengeluaran, keuangan, kamar, perbaikan, pengumuman). Penjaga masuk dengan Google dan hanya melihat menu yang diizinkan.
+- **Log aktivitas dan setoran tunai**: setiap tindakan tercatat per orang. Uang tunai yang dicatat penjaga tampil sebagai uang yang dipegang sampai pemilik menerima setorannya, dan selisih setoran tercatat.
+- **Pemeriksaan harian (`src/lib/detector.ts`)**: tunai dipegang penjaga lebih dari 3 hari, pembatalan tagihan, pembalikan pembayaran, potongan denda dan diskon, harga sewa di bawah harga tipe, pengembalian deposit, pengeluaran besar atau dihapus, pembayaran bertanggal mundur atau dicatat malam hari, kamar lama dalam perbaikan, tunggakan lebih dari 30 hari, dan pengajuan keluar. Hasilnya di menu Pemeriksaan dan dikirim sebagai email pagi lewat Resend.
+- **Portal penghuni (`/p/<token>`)**: tagihan dan tombol bayar, riwayat kuitansi, lapor kerusakan, pengumuman, peraturan, dan pengajuan keluar. Tanpa akun, link bisa diganti pemilik.
+- **Halaman publik kos (`/kos/<slug>`)**: tipe kamar, harga, fasilitas, kamar kosong dari data asli, dan formulir booking. DP dibayar lewat Midtrans pemilik, lalu dipotong otomatis saat check-in dari booking.
+- **Sewa 1 sampai 12 bulan**: lama bayar bebas per penghuni, dengan harga paket 3, 6, dan 12 bulan bila diisi.
+- **Laporan Excel**: satu file per bulan berisi pembayaran, pengeluaran, tunggakan, dan penghuni aktif, dengan total berupa rumus.
+- **Paket langganan (`src/lib/plans.ts`)**: Gratis, Juragan, dan Juragan Plus dengan batas kamar dan penjaga, uji coba 30 hari, dibayar lewat Midtrans milik pengelola aplikasi. Harga di file itu adalah usulan, ubah sesuai keputusanmu.
 - **Kos contoh** untuk mencoba aplikasi, bisa dihapus dengan satu tombol.
 
 ## Menjalankan di komputer sendiri
@@ -35,9 +43,9 @@ Uji logika tagihan: `npm test`.
 
 1. **Database Turso**
    ```bash
-   turso db create kelola-kos
-   turso db show kelola-kos --url        # TURSO_DATABASE_URL
-   turso db tokens create kelola-kos     # TURSO_AUTH_TOKEN
+   turso db create juragan-kos
+   turso db show juragan-kos --url        # TURSO_DATABASE_URL
+   turso db tokens create juragan-kos     # TURSO_AUTH_TOKEN
    ```
    Lalu buat tabel: `TURSO_DATABASE_URL=... TURSO_AUTH_TOKEN=... npm run db:push`.
 
@@ -49,9 +57,9 @@ Uji logika tagihan: `npm test`.
    Isi juga OAuth consent screen. Halaman `/privasi` dan `/ketentuan` sudah tersedia untuk diisi di sana (tinjau dan sesuaikan teksnya dulu).
 
 3. **Vercel**
-   Import repo ini, lalu isi Environment Variables sesuai `.env.example`: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET`, `APP_URL`. Jangan isi `ENABLE_DEV_LOGIN`.
+   Import repo ini, lalu isi Environment Variables sesuai `.env.example`: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET`, `APP_URL`, dan untuk langganan serta email: `PLATFORM_MIDTRANS_SERVER_KEY`, `PLATFORM_MIDTRANS_PRODUCTION`, `RESEND_API_KEY`, `EMAIL_FROM`. Jangan isi `ENABLE_DEV_LOGIN`.
 
-   Cron di `vercel.json` berjalan setiap hari pukul 00.05 WIB (17.05 UTC) untuk membuat tagihan dan menghitung denda. Tagihan juga diperiksa setiap kali pemilik membuka dasbor.
+   Cron di `vercel.json` berjalan setiap hari pukul 00.05 WIB (17.05 UTC) untuk membuat tagihan, menghitung denda, menjalankan pemeriksaan harian, dan mengirim email ringkasan. Tagihan juga diperiksa setiap kali pemilik membuka dasbor.
 
 4. **Midtrans (dilakukan tiap pemilik kos dari aplikasi)**
    Di aplikasi, buka Pengaturan, lalu Pembayaran online. Isi server key dan client key dari dashboard Midtrans (Settings, Access Keys), lalu salin alamat notifikasi yang ditampilkan ke Midtrans (Settings, Payment, Notification URL). Mulai dengan kunci sandbox (`SB-Mid-server-...`).
@@ -62,18 +70,20 @@ Uji logika tagihan: `npm test`.
 - `src/lib/server.ts`: sesi, kos aktif, pemuatan data, mesin harian.
 - `src/lib/gateway.ts`, `src/lib/midtrans.ts`: transaksi Snap, verifikasi tanda tangan, sinkron status.
 - `src/app/app/actions.ts`: semua server action dasbor. Setiap aksi memeriksa bahwa data milik kos aktif pengguna.
-- `src/app/(tenant)`: halaman publik untuk penghuni (bayar dan kuitansi).
+- `src/lib/detector.ts`: aturan pemeriksaan harian dan email ringkasan.
+- `src/lib/plans.ts`: paket, harga, dan batas.
+- `src/app/(tenant)`: halaman publik untuk penghuni dan calon penghuni (bayar, kuitansi, portal, halaman kos, status booking).
 - `src/app/api`: login Auth.js, webhook Midtrans, cron, ekspor.
 
 ## Keamanan
 
-- Semua data dibatasi per pemilik. Setiap halaman dan aksi memeriksa kepemilikan kos.
+- Semua data dibatasi per kos. Setiap halaman dan aksi memeriksa bahwa pengguna adalah pemilik kos itu atau penjaga aktif dengan izin yang sesuai.
+- Formulir publik (booking, laporan kerusakan) dibatasi jumlahnya per nomor atau per penghuni dan memakai jebakan bot sederhana.
 - Link bayar dan kuitansi memakai token acak, bukan ID berurutan.
 - Webhook Midtrans memverifikasi `signature_key` (SHA-512) dengan server key pemilik, mencocokkan nominal, dan idempoten berdasarkan ID transaksi.
 - Endpoint cron membutuhkan `CRON_SECRET`.
 
 ## Yang belum ada
 
-- Login untuk penghuni dan penjaga (saat ini hanya pemilik kos).
 - Unggah foto KTP (perlu penyimpanan file seperti Vercel Blob).
 - Pengiriman WhatsApp otomatis tanpa menekan tombol (perlu WhatsApp Business API).

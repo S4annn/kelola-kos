@@ -9,7 +9,6 @@ export type Item = { kind: ItemKind; desc: string; amount: number };
 export type Alloc = { inv: string; amt: number };
 export type TicketLog = { d: string; s: string; n?: string };
 export type CheckoutInfo = { dep: number; used: number; refund: number; owe: number; date: string; credit?: number };
-export type Period = "monthly" | "3m" | "6m" | "yearly";
 
 export type PropRules = {
   id: string;
@@ -26,7 +25,7 @@ export type ContractLike = {
   tenantId: string;
   roomId: string;
   start: string;
-  period: Period;
+  months: number;
   price: number;
   deposit: number;
   dueDay: number;
@@ -60,8 +59,8 @@ export type PaymentLike = {
 };
 
 /* ---------- tanggal ---------- */
-export const PM: Record<Period, number> = { monthly: 1, "3m": 3, "6m": 6, yearly: 12 };
-export const PERIOD_LABEL: Record<Period, string> = { monthly: "Bulanan", "3m": "3 bulan", "6m": "6 bulan", yearly: "Tahunan" };
+export const periodLabel = (months: number) => (months === 1 ? "Bulanan" : months === 12 ? "Tahunan" : `${months} bulan`);
+export const MONTH_OPTIONS = Array.from({ length: 12 }, (_, k) => k + 1);
 const pad = (n: number) => String(n).padStart(2, "0");
 export const parts = (s: string) => s.split("-").map(Number) as [number, number, number];
 export function todayIn(tz = "Asia/Jakarta", now = new Date()): string {
@@ -91,11 +90,11 @@ export const firstAnchor = (c: Pick<ContractLike, "dueDay">, s: string) => {
   if (a < s) a = mk(y, m + 1, c.dueDay);
   return a;
 };
-export const nextAnchor = (c: Pick<ContractLike, "dueDay" | "period">, s: string) => {
+export const nextAnchor = (c: Pick<ContractLike, "dueDay" | "months">, s: string) => {
   const [y, m] = parts(s);
-  return mk(y, m + PM[c.period], c.dueDay);
+  return mk(y, m + Math.min(12, Math.max(1, c.months || 1)), c.dueDay);
 };
-export const periodEnd = (c: Pick<ContractLike, "dueDay" | "period">, s: string) => addDays(nextAnchor(c, s), -1);
+export const periodEnd = (c: Pick<ContractLike, "dueDay" | "months">, s: string) => addDays(nextAnchor(c, s), -1);
 
 /* ---------- uang ---------- */
 export const total = (i: Pick<InvoiceLike, "items">) => i.items.reduce((s, x) => s + (x.amount || 0), 0);
@@ -127,10 +126,10 @@ export function lateFeeFor(rules: PropRules, inv: Pick<InvoiceLike, "due">, toda
  * bila belum, tagihan periode berjalan jatuh tempo hari ini (tanpa denda mundur).
  */
 export function firstInvoicePlan(
-  c: Pick<ContractLike, "start" | "dueDay" | "period" | "price" | "deposit">,
+  c: Pick<ContractLike, "start" | "dueDay" | "months" | "price" | "deposit">,
   opts: { existingTenant: boolean; currentPaid?: boolean; today: string; roomNo: string },
 ): { start: string; end: string; due: string; items: Item[] } {
-  const desc = rentDesc(opts.roomNo, c.period);
+  const desc = rentDesc(opts.roomNo, c.months);
   if (opts.existingTenant) {
     let s = firstAnchor(c, c.start);
     while (nextAnchor(c, s) <= opts.today) s = nextAnchor(c, s);
@@ -151,8 +150,12 @@ export function firstInvoicePlan(
   if (c.deposit > 0) items.push({ kind: "deposit", desc: "Deposit, dikembalikan saat keluar", amount: c.deposit });
   return { start: c.start, end, due: c.start, items };
 }
-export const rentDesc = (roomNo: string, period: Period) =>
-  `Sewa kamar ${roomNo}${period === "monthly" ? "" : ` (${PERIOD_LABEL[period].toLowerCase()})`}`;
+export const rentDesc = (roomNo: string, months: number) => `Sewa kamar ${roomNo}${months === 1 ? "" : ` (${periodLabel(months).toLowerCase()})`}`;
+/** Harga sewa untuk n bulan: pakai harga paket 3/6/12 bulan bila diisi, selain itu harga bulanan x n. */
+export function priceFor(monthly: number, months: number, pkg: { p3?: number; p6?: number; p12?: number } = {}) {
+  const k = months === 3 ? pkg.p3 : months === 6 ? pkg.p6 : months === 12 ? pkg.p12 : 0;
+  return k || monthly * months;
+}
 export const rentInvoiceId = (contractId: string, start: string) => `r-${contractId}-${start}`;
 
 /** Bagikan sisa uang sebuah pembayaran ke tagihan terbuka, yang paling lama dulu. Mengubah p.alloc. */
@@ -211,7 +214,7 @@ export function planEngine(args: {
         const inv: InvoiceLike = {
           id, propertyId: c.propertyId, contractId: c.id, tenantId: c.tenantId, roomId: c.roomId, no: args.nextNo(),
           type: "rent", periodStart: s, periodEnd: e, due: s, status: "open", waived: false,
-          items: [{ kind: "rent", desc: rentDesc(args.roomNo(c.roomId), c.period), amount: c.price }],
+          items: [{ kind: "rent", desc: rentDesc(args.roomNo(c.roomId), c.months), amount: c.price }],
         };
         invs.push(inv); byId.set(id, inv); created.push(inv);
       }

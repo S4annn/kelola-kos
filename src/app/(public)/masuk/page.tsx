@@ -13,7 +13,7 @@ export default async function Masuk({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="mx-auto max-w-md px-5 py-12">
       <div className="card p-6 sm:p-8">
-        <h1 className="text-2xl">Masuk ke Kelola Kos</h1>
+        <h1 className="text-2xl">Masuk ke Juragan Kos</h1>
         <p className="mt-2 text-muted">Pakai akun Google. Data kosmu hanya bisa dilihat oleh akunmu sendiri.</p>
         {error ? <p role="alert" className="mt-4 rounded-xl bg-late-50 p-3 text-sm font-semibold text-late">Gagal masuk. Coba lagi, atau pakai akun Google lain.</p> : null}
         <form className="mt-6" action={async () => { "use server"; await signIn("google", { redirectTo: "/app" }); }}>

@@ -1,4 +1,4 @@
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { own } from "@/lib/server";
 import { BackLink, Empty, PageHead } from "@/components/ui";
 import { MoneyInput, Submit } from "@/components/client";
@@ -7,7 +7,7 @@ import { saveMeter } from "../../../actions";
 export const metadata = { title: "Catat meteran" };
 
 export default async function Meteran({ params }: { params: Promise<{ id: string }> }) {
-  const ctx = await getPage();
+  const ctx = await getPageWith("checkin");
   const { id } = await params;
   const r = own(ctx.rooms.find((x) => x.id === id), ctx.prop);
   const c = ctx.activeContractOfRoom(r.id);

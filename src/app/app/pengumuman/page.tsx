@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { fmtDate } from "@/lib/billing";
 import { Empty, PageHead } from "@/components/ui";
 import { Submit } from "@/components/client";
@@ -8,7 +8,7 @@ import { createNotice } from "../actions";
 export const metadata = { title: "Pengumuman" };
 
 export default async function Pengumuman() {
-  const ctx = await getPage();
+  const ctx = await getPageWith("notices");
   const list = [...ctx.notices].sort((a, b) => (a.date > b.date ? -1 : 1));
   return (
     <>

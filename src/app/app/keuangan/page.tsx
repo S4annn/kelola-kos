@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { diffDays, fmtDate, fmtMonth, mk, parts, remainOf, rp, total, ym, depositItem } from "@/lib/billing";
 import { Empty, Icon, PageHead, Section, Stat } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/client";
@@ -24,7 +24,7 @@ function Bars({ data }: { data: [string, number][] }) {
 }
 
 export default async function Keuangan({ searchParams }: { searchParams: Promise<{ bulan?: string }> }) {
-  const ctx = await getPage();
+  const ctx = await getPageWith("finance");
   const { bulan } = await searchParams;
   const [Y, M] = parts(ctx.today);
   const opts = Array.from({ length: 24 }, (_, k) => ym(mk(Y, M - k, 1)));
@@ -49,6 +49,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
       <PageHead title="Keuangan" sub={`Ringkasan ${fmtMonth(mo)}. Uang deposit yang masih dititipkan tidak dihitung sebagai pendapatan.`}
         actions={<>
           <Link className="btn btn-primary" href="/app/keuangan/pengeluaran"><Icon name="plus" className="size-4" /> Catat pengeluaran</Link>
+          {ctx.plan.def.features.excel ? <a className="btn btn-primary" href={`/api/export?jenis=xlsx&bulan=${mo}`}><Icon name="download" className="size-4" /> Excel bulan ini</a> : null}
           <a className="btn" href={`/api/export?jenis=bulan&bulan=${mo}`}><Icon name="download" className="size-4" /> CSV bulan ini</a>
           <a className="btn" href="/api/export?jenis=tunggakan"><Icon name="download" className="size-4" /> CSV tunggakan</a>
         </>} />

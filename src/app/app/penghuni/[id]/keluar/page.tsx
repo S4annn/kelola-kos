@@ -1,4 +1,4 @@
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { own } from "@/lib/server";
 import { depositPaid, diffDays, leftOf, remainOf, unpaidDeposit, type ContractLike, type InvoiceLike } from "@/lib/billing";
 import { BackLink, Empty, PageHead } from "@/components/ui";
@@ -8,7 +8,7 @@ import { checkout } from "../../../actions";
 export const metadata = { title: "Proses keluar" };
 
 export default async function Keluar({ params }: { params: Promise<{ id: string }> }) {
-  const ctx = await getPage();
+  const ctx = await getPageWith("checkin");
   const { id } = await params;
   const t = own(ctx.tenants.find((x) => x.id === id), ctx.prop);
   const c = ctx.activeContractOfTenant(t.id);

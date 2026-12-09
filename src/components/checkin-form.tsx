@@ -2,16 +2,18 @@
 import { useState } from "react";
 import { MoneyInput, Submit } from "@/components/client";
 
-type RoomOpt = { id: string; label: string; prices: Record<string, number>; deposit: number };
-const PERIODS: [string, string][] = [["monthly", "Bulanan"], ["3m", "3 bulan"], ["6m", "6 bulan"], ["yearly", "Tahunan"]];
+type RoomOpt = { id: string; label: string; prices: Record<number, number>; deposit: number };
+const MONTHS = Array.from({ length: 12 }, (_, k) => k + 1);
 
-export function CheckinForm({ rooms, initial, today, fixedDay, action }: { rooms: RoomOpt[]; initial: string; today: string; fixedDay: number | null; action: (fd: FormData) => void }) {
+type Prefill = { bookingId: string; name: string; phone: string; email: string; start: string; months: number; dp: number };
+export function CheckinForm({ rooms, initial, today, fixedDay, action, prefill }: { rooms: RoomOpt[]; initial: string; today: string; fixedDay: number | null; action: (fd: FormData) => void; prefill?: Prefill }) {
   const [roomId, setRoomId] = useState(initial);
-  const [period, setPeriod] = useState("monthly");
+  const [months, setMonths] = useState(prefill?.months || 1);
   const [existing, setExisting] = useState(false);
   const room = rooms.find((r) => r.id === roomId) || rooms[0];
   return (
     <form action={action} className="grid gap-5">
+      {prefill ? <><input type="hidden" name="bookingId" value={prefill.bookingId} /><p className="rounded-xl bg-ok-50 p-3 text-[15px] text-ok">Data diisi dari booking {prefill.name}.{prefill.dp ? ` DP Rp ${prefill.dp.toLocaleString("id-ID")} otomatis dipotong dari tagihan pertama.` : ""}</p></> : null}
       <div className="card card-pad grid gap-4">
         <h2>Kamar dan sewa</h2>
         <label className="label">Kamar
@@ -20,16 +22,16 @@ export function CheckinForm({ rooms, initial, today, fixedDay, action }: { rooms
           </select>
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="label">Tanggal masuk<input type="date" name="start" required defaultValue={today} /></label>
-          <label className="label">Periode bayar
-            <select name="period" value={period} onChange={(e) => setPeriod(e.target.value)}>{PERIODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <label className="label">Tanggal masuk<input type="date" name="start" required defaultValue={prefill?.start && prefill.start > "2000" ? prefill.start : today} /></label>
+          <label className="label">Bayar setiap
+            <select name="months" value={months} onChange={(e) => setMonths(Number(e.target.value))}>{MONTHS.map((m) => <option key={m} value={m}>{m === 1 ? "1 bulan (bulanan)" : m === 12 ? "12 bulan (tahunan)" : `${m} bulan`}</option>)}</select>
           </label>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="label">Harga per periode<MoneyInput name="price" required defaultValue={room.prices[period]} /></label>
+          <label className="label">Harga per periode<MoneyInput name="price" required defaultValue={room.prices[months]} /></label>
           <label className="label">Deposit<MoneyInput name="deposit" defaultValue={room.deposit} /></label>
         </div>
-        {fixedDay && period === "monthly" ? <p className="hint -mt-1">Jatuh tempo kos ini setiap tanggal {fixedDay}. Bulan pertama dihitung prorata.</p> : <p className="hint -mt-1">Jatuh tempo setiap periode mengikuti tanggal masuk.</p>}
+        {fixedDay && months === 1 ? <p className="hint -mt-1">Jatuh tempo kos ini setiap tanggal {fixedDay}. Bulan pertama dihitung prorata.</p> : <p className="hint -mt-1">Jatuh tempo setiap periode mengikuti tanggal masuk.</p>}
         <label className="flex items-start gap-3 rounded-xl bg-sunk p-3 text-[15px]">
           <input type="checkbox" name="existing" checked={existing} onChange={(e) => setExisting(e.target.checked)} />
           <span><b>Penghuni lama</b> yang sudah tinggal sebelum memakai aplikasi ini<span className="hint block">Deposit dianggap sudah dipegang. Tagihan tidak dibuat mundur dari tanggal masuk.</span></span>
@@ -43,10 +45,10 @@ export function CheckinForm({ rooms, initial, today, fixedDay, action }: { rooms
       </div>
       <div className="card card-pad grid gap-4">
         <h2>Data penghuni</h2>
-        <label className="label">Nama lengkap<input name="name" required maxLength={80} autoComplete="off" /></label>
+        <label className="label">Nama lengkap<input name="name" required maxLength={80} autoComplete="off" defaultValue={prefill?.name} /></label>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="label">No. WhatsApp<input name="phone" type="tel" inputMode="tel" placeholder="08xxxxxxxxxx" /></label>
-          <label className="label">Email<input name="email" type="email" placeholder="untuk tanda terima pembayaran online" /></label>
+          <label className="label">No. WhatsApp<input name="phone" type="tel" inputMode="tel" placeholder="08xxxxxxxxxx" defaultValue={prefill?.phone} /></label>
+          <label className="label">Email<input name="email" type="email" placeholder="untuk tanda terima pembayaran online" defaultValue={prefill?.email} /></label>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="label">Pekerjaan atau kampus<input name="job" /></label>

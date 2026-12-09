@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Kelola Kos", template: "%s | Kelola Kos" },
+  title: { default: "Juragan Kos", template: "%s | Juragan Kos" },
   description: "Aplikasi untuk pemilik kos: denah kamar, penghuni, tagihan otomatis, pembayaran online, pengingat WhatsApp, dan laporan keuangan.",
 };
 export const viewport: Viewport = { themeColor: "#fbf8f4", width: "device-width", initialScale: 1 };

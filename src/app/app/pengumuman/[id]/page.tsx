@@ -1,4 +1,4 @@
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { own } from "@/lib/server";
 import { fmtDate, waLink } from "@/lib/billing";
 import { BackLink, Empty, PageHead } from "@/components/ui";
@@ -6,7 +6,7 @@ import { ConfirmSubmit, CopyButton } from "@/components/client";
 import { deleteNotice } from "../../actions";
 
 export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
-  const ctx = await getPage();
+  const ctx = await getPageWith("notices");
   const { id } = await params;
   const n = own(ctx.notices.find((x) => x.id === id), ctx.prop);
   const text = `*${n.title}*\n\n${n.body}\n\n${ctx.prop.name}`;

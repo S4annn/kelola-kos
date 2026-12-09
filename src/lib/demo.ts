@@ -47,7 +47,7 @@ export async function seedDemo(ownerId: string) {
     let start = mk(Y, M - mo, day);
     if (start > t) start = addDays(t, -3);
     const c: ContractLike = {
-      id: crypto.randomUUID(), propertyId: prop.id, tenantId: tRows[k].id, roomId: r.id, start, period: "monthly",
+      id: crypto.randomUUID(), propertyId: prop.id, tenantId: tRows[k].id, roomId: r.id, start, months: 1,
       price: r.priceOverride || type.price, deposit: type.deposit, dueDay: Number(start.slice(8)), status: "active", depositHeld: 0,
       endDate: k === 6 ? addDays(t, 18) : null,
     };

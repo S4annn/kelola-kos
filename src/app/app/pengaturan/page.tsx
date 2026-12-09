@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { baseUrl } from "@/lib/messages";
 import { DEFAULT_TEMPLATES } from "@/lib/billing";
 import { Badge, Icon, PageHead } from "@/components/ui";
@@ -9,7 +9,7 @@ import { deleteProperty, saveMidtrans, saveTemplates, updateProperty } from "../
 export const metadata = { title: "Pengaturan" };
 
 export default async function Pengaturan() {
-  const ctx = await getPage();
+  const ctx = await getPageWith("owner");
   const p = ctx.prop, st = ctx.settings;
   const base = await baseUrl();
   const webhook = `${base}/api/midtrans/notification`;

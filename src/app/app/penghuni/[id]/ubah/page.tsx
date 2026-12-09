@@ -1,11 +1,11 @@
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { own } from "@/lib/server";
 import { BackLink, PageHead } from "@/components/ui";
 import { Submit } from "@/components/client";
 import { updateTenant } from "../../../actions";
 
 export default async function Ubah({ params }: { params: Promise<{ id: string }> }) {
-  const ctx = await getPage();
+  const ctx = await getPageWith("checkin");
   const { id } = await params;
   const t = own(ctx.tenants.find((x) => x.id === id), ctx.prop);
   return (

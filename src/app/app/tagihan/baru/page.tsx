@@ -1,4 +1,4 @@
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { addDays } from "@/lib/billing";
 import { BackLink, Empty, PageHead } from "@/components/ui";
 import { MoneyInput, Submit } from "@/components/client";
@@ -7,7 +7,7 @@ import { createOtherInvoice } from "../../actions";
 export const metadata = { title: "Tagihan lain" };
 
 export default async function Baru({ searchParams }: { searchParams: Promise<{ tenant?: string }> }) {
-  const ctx = await getPage();
+  const ctx = await getPageWith("billing");
   const { tenant } = await searchParams;
   const list = ctx.tenants.filter((t) => ctx.activeContractOfTenant(t.id)).sort((a, b) => a.name.localeCompare(b.name));
   return (

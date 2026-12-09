@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { rp } from "@/lib/billing";
 import { BackLink, Empty, PageHead } from "@/components/ui";
 import { Submit } from "@/components/client";
@@ -8,7 +8,7 @@ import { addRooms } from "../../actions";
 export const metadata = { title: "Tambah kamar" };
 
 export default async function Tambah() {
-  const ctx = await getPage();
+  const ctx = await getPageWith("rooms");
   if (!ctx.types.length) return (<><BackLink href="/app/kamar">Kamar</BackLink><Empty action={<Link className="btn btn-primary" href="/app/kamar/tipe">Buat tipe kamar</Link>}>Buat tipe kamar dulu sebelum menambah kamar.</Empty></>);
   return (
     <div className="max-w-2xl">

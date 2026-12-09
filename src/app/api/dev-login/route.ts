@@ -10,9 +10,10 @@ export async function POST(req: NextRequest) {
   if (process.env.ENABLE_DEV_LOGIN !== "1" || !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) {
     return new NextResponse("Not found", { status: 404 });
   }
-  const email = "uji@kelolakos.test";
+  const staff = (await req.formData().catch(() => null))?.get("as") === "staff";
+  const email = staff ? "penjaga@juragankos.test" : "uji@juragankos.test";
   let [u] = await db.select().from(users).where(eq(users.email, email));
-  if (!u) [u] = await db.insert(users).values({ email, name: "Pemilik Uji" }).returning();
+  if (!u) [u] = await db.insert(users).values({ email, name: staff ? "Penjaga Uji" : "Pemilik Uji" }).returning();
   const sessionToken = token(32);
   const expires = new Date(Date.now() + 1000 * 60 * 60 * 24);
   await db.insert(sessions).values({ sessionToken, userId: u.id, expires });

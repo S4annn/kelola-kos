@@ -42,6 +42,11 @@ export default async function Beranda() {
   const openTickets = ctx.tickets.filter((x) => x.status !== "done" && x.status !== "rejected");
   const soon = open.filter((i) => diffDays(t, i.due) <= 7).sort((a, b) => (a.due < b.due ? -1 : 1));
   const leaving = ctx.contracts.filter((c) => c.status === "active" && c.endDate && diffDays(t, c.endDate) <= 30);
+  const fin = ctx.can("finance");
+  const openAlerts = ctx.role === "owner" ? ctx.alerts.filter((a) => !a.reviewedAt) : [];
+  const highAlerts = openAlerts.filter((a) => a.severity === "high").length;
+  const newBookings = ctx.bookings.filter((b) => b.status === "new").length;
+  const notices = ctx.contracts.filter((c) => c.status === "active" && c.noticeRequest && !c.endDate);
   const vacant = rooms.filter((r) => r.status === "vacant" && !ctx.activeContractOfRoom(r.id)).length;
 
   return (
@@ -57,15 +62,38 @@ export default async function Beranda() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/app/tagihan/pengingat" className="btn btn-wa"><Icon name="wa" className="size-4" /> Kirim pengingat</Link>
-            <Link href="/app/bayar" className="btn">Catat pembayaran</Link>
+            {ctx.can("payment") ? <Link href="/app/bayar" className="btn">Catat pembayaran</Link> : null}
           </div>
         </div>
       </div>
 
+      {openAlerts.length || newBookings || notices.length ? (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {openAlerts.length ? (
+            <Link href="/app/periksa" className={`card card-pad flex items-center gap-3 transition hover:-translate-y-0.5 ${highAlerts ? "ring-2 ring-late/40" : ""}`}>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${highAlerts ? "bg-late-50 text-late" : "bg-warn-50 text-warn"}`}><Icon name="shield" className="size-5" /></span>
+              <span><b>{openAlerts.length} hal perlu dicek</b><span className="block text-[13px] text-muted">{highAlerts ? `${highAlerts} prioritas tinggi` : "Hasil pemeriksaan harian"}</span></span>
+            </Link>
+          ) : null}
+          {newBookings ? (
+            <Link href="/app/booking" className="card card-pad flex items-center gap-3 transition hover:-translate-y-0.5">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ok-50 text-ok"><Icon name="calendar" className="size-5" /></span>
+              <span><b>{newBookings} booking baru</b><span className="block text-[13px] text-muted">Dari halaman publik kos</span></span>
+            </Link>
+          ) : null}
+          {notices.map((c) => (
+            <Link key={c.id} href={`/app/penghuni/${c.tenantId}`} className="card card-pad flex items-center gap-3 transition hover:-translate-y-0.5">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-warn-50 text-warn"><Icon name="door" className="size-5" /></span>
+              <span><b>{ctx.tenant(c.tenantId)?.name} ingin keluar</b><span className="block text-[13px] text-muted">Tanggal {fmtDate(c.noticeRequest!.date)}, perlu dikonfirmasi</span></span>
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={`Uang masuk ${BLN[M - 1]}`} value={rp(cashOf(ym(t)))} note="tanpa potongan deposit" />
+        {fin ? <Stat label={`Uang masuk ${BLN[M - 1]}`} value={rp(cashOf(ym(t)))} note="tanpa potongan deposit" /> : null}
         <Stat label="Kamar terisi" value={`${occ} / ${rooms.length}`} note={`${Math.round((occ / rooms.length) * 100)}% terisi, ${vacant} siap dihuni`} />
-        <Stat label="Pengeluaran bulan ini" value={rp(expOf(ym(t)))} />
+        {fin ? <Stat label="Pengeluaran bulan ini" value={rp(expOf(ym(t)))} /> : null}
         <Stat label="Perbaikan terbuka" value={String(openTickets.length)} note={openTickets.some((x) => x.urgency === "high") ? "ada yang mendesak" : "tidak ada yang mendesak"} />
       </div>
 
@@ -88,7 +116,7 @@ export default async function Beranda() {
                     </div>
                     <div className="flex gap-2">
                       <a className="btn btn-wa btn-sm" href={waLink(tn?.phone, invoiceMessage(ctx, i, base))} target="_blank" rel="noopener">Tagih</a>
-                      <Link className="btn btn-sm" href={`/app/bayar?tenant=${i.tenantId}&inv=${i.id}`}>Catat bayar</Link>
+                      {ctx.can("payment") ? <Link className="btn btn-sm" href={`/app/bayar?tenant=${i.tenantId}&inv=${i.id}`}>Catat bayar</Link> : null}
                     </div>
                   </div>
                 );
@@ -97,8 +125,8 @@ export default async function Beranda() {
           ) : <Empty>Tidak ada tagihan yang jatuh tempo dalam 7 hari ke depan.</Empty>}
         </Section>
 
-        <Section title="Uang masuk 6 bulan">
-          <div className="card card-pad">
+        <Section title={fin ? "Uang masuk 6 bulan" : "Jadwal keluar"}>
+          {fin ? <div className="card card-pad">
             <div className="flex items-end gap-2 sm:gap-3" style={{ height: 160 }} role="img" aria-label={`Uang masuk dan pengeluaran 6 bulan terakhir. ${series.map((x) => `${BLN[parts(x.m + "-01")[1] - 1]}: masuk ${rp(x.cash)}, keluar ${rp(x.exp)}`).join("; ")}`}>
               {series.map((x) => (
                 <div key={x.m} className="flex h-full flex-1 flex-col justify-end">
@@ -114,9 +142,9 @@ export default async function Beranda() {
               <span className="inline-flex items-center gap-1.5"><i className="size-3 rounded-sm bg-brand" /> Uang masuk</span>
               <span className="inline-flex items-center gap-1.5"><i className="size-3 rounded-sm bg-[#d9cdbd]" /> Pengeluaran</span>
             </div>
-          </div>
+          </div> : null}
           {leaving.length ? (
-            <div className="mt-6">
+            <div className={fin ? "mt-6" : ""}>
               <h2 className="mb-3">Akan keluar dalam 30 hari</h2>
               <div className="card divide overflow-hidden">
                 {leaving.map((c) => (

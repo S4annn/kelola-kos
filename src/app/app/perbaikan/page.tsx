@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { diffDays, rp } from "@/lib/billing";
 import { Badge, Empty, Icon, PageHead } from "@/components/ui";
 
@@ -7,7 +7,7 @@ export const metadata = { title: "Perbaikan" };
 const COLS: [string, string][] = [["new", "Baru"], ["work", "Dikerjakan"], ["wait", "Menunggu barang"], ["done", "Selesai"]];
 
 export default async function Perbaikan() {
-  const ctx = await getPage();
+  const ctx = await getPageWith("tickets");
   const all = ctx.tickets;
   return (
     <>

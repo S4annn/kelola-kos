@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getPage } from "@/lib/page";
 import { own } from "@/lib/server";
-import { fmtDate, PERIOD_LABEL, remainOf, rp } from "@/lib/billing";
+import { fmtDate, periodLabel, remainOf, rp } from "@/lib/billing";
 import { Badge, BackLink, KV, PageHead, Section } from "@/components/ui";
 import { ConfirmSubmit, MoneyInput, Submit } from "@/components/client";
 import { updateRoom, deleteRoom } from "../../actions";
@@ -33,7 +33,7 @@ export default async function KamarDetail({ params }: { params: Promise<{ id: st
           {c ? (
             <Section title="Penghuni sekarang">
               <Link href={`/app/penghuni/${c.tenantId}`} className="card row-link">
-                <span className="min-w-0 flex-1"><b>{ctx.tenant(c.tenantId)?.name}</b><span className="block text-[13px] text-muted">Sejak {fmtDate(c.start)}, {PERIOD_LABEL[c.period].toLowerCase()} {rp(c.price)}</span></span>
+                <span className="min-w-0 flex-1"><b>{ctx.tenant(c.tenantId)?.name}</b><span className="block text-[13px] text-muted">Sejak {fmtDate(c.start)}, {periodLabel(c.months).toLowerCase()} {rp(c.price)}</span></span>
                 {owe ? <Badge tone="late">Tunggakan {rp(owe)}</Badge> : <Badge tone="ok">Tidak ada tunggakan</Badge>}
               </Link>
             </Section>

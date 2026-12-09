@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPage } from "@/lib/page";
+import { getPageWith } from "@/lib/page";
 import { own } from "@/lib/server";
 import { remainOf, rp } from "@/lib/billing";
 import { invoiceLabel } from "@/lib/messages";
@@ -10,7 +10,7 @@ import { recordPayment } from "../actions";
 export const metadata = { title: "Catat pembayaran" };
 
 export default async function Bayar({ searchParams }: { searchParams: Promise<{ tenant?: string; inv?: string }> }) {
-  const ctx = await getPage();
+  const ctx = await getPageWith("payment");
   const { tenant, inv } = await searchParams;
   if (!tenant) {
     const list = ctx.tenants.filter((t) => ctx.activeContractOfTenant(t.id) || ctx.invoices.some((i) => i.tenantId === t.id && remainOf(i, ctx.paid) > 0)).sort((a, b) => a.name.localeCompare(b.name));
