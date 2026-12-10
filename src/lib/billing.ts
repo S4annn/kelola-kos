@@ -324,4 +324,6 @@ export const DEFAULT_TEMPLATES = {
   telat:
     "Halo {nama}, tagihan kamar {kamar} sebesar {sisa} sudah lewat {hari} hari dari jatuh tempo {jatuh_tempo}. {denda}Rincian dan cara bayar: {link_bayar} (atau transfer ke {rekening}). Kalau sudah bayar, abaikan pesan ini.",
   lunas: "Pembayaran {jumlah} dari {nama} untuk kamar {kamar} sudah kami terima pada {tanggal}. Kuitansi: {link_kuitansi}. Terima kasih.",
+  pengingat:
+    "Halo {nama}, mengingatkan tagihan kamar {kamar} di {kos} sebesar {sisa} jatuh tempo {kapan} ({jatuh_tempo}).\n\nBayar lewat: {link_bayar}\natau transfer ke {rekening}. Kalau sudah bayar, abaikan pesan ini. Terima kasih.",
 };

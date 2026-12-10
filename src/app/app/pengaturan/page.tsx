@@ -4,7 +4,12 @@ import { baseUrl } from "@/lib/messages";
 import { DEFAULT_TEMPLATES } from "@/lib/billing";
 import { Badge, Icon, PageHead } from "@/components/ui";
 import { ConfirmSubmit, CopyButton, MoneyInput, Submit } from "@/components/client";
-import { deleteProperty, saveMidtrans, saveTemplates, updateProperty } from "../actions";
+import { deleteProperty, runWaNow, saveMidtrans, saveTemplates, saveWa, testWa, updateProperty } from "../actions";
+import { desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { waLogs } from "@/db/schema";
+import { DEFAULT_STAGES, STAGE_OPTIONS, gowaConf, gowaStatus, stageLabel } from "@/lib/whatsapp";
+import { fmtDate } from "@/lib/billing";
 
 export const metadata = { title: "Pengaturan" };
 
@@ -13,7 +18,12 @@ export default async function Pengaturan() {
   const p = ctx.prop, st = ctx.settings;
   const base = await baseUrl();
   const webhook = `${base}/api/midtrans/notification`;
-  const nav: [string, string][] = [["kos", "Data kos"], ["aturan", "Tagihan dan denda"], ["midtrans", "Pembayaran online"], ["template", "Pesan WhatsApp"], ["data", "Data"]];
+  const nav: [string, string][] = [["kos", "Data kos"], ["aturan", "Tagihan dan denda"], ["midtrans", "Pembayaran online"], ["whatsapp", "WhatsApp otomatis"], ["template", "Pesan WhatsApp"], ["data", "Data"]];
+  const conf = gowaConf(st);
+  const waState = conf ? await gowaStatus(conf, 5000) : null;
+  const stages = new Set(st.waStages?.length ? st.waStages : DEFAULT_STAGES);
+  const waFeature = ctx.plan.def.features.waAuto;
+  const logs = await db.select().from(waLogs).where(eq(waLogs.propertyId, p.id)).orderBy(desc(waLogs.at)).limit(8);
   return (
     <>
       <PageHead title="Pengaturan" sub={`Aturan kos berlaku untuk ${p.name}. Pembayaran online dan template pesan berlaku untuk semua kosmu.`} actions={<Link href="/app/mulai" className="btn"><Icon name="plus" className="size-4" /> Tambah kos lain</Link>} />
@@ -73,11 +83,80 @@ export default async function Pengaturan() {
           {st.midtransServerKeyEnc ? <form action={saveMidtrans}><input type="hidden" name="remove" value="1" /><ConfirmSubmit className="btn btn-danger btn-sm" confirm="Tekan lagi untuk menonaktifkan">Nonaktifkan pembayaran online</ConfirmSubmit></form> : null}
         </section>
 
+        <section id="whatsapp" className="card card-pad grid scroll-mt-24 gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2>WhatsApp otomatis</h2>
+            {!conf ? <Badge tone="mute">Belum disambungkan</Badge>
+              : !waState?.ok ? <Badge tone="late">Server tidak terhubung</Badge>
+              : !waState.loggedIn ? <Badge tone="warn">Belum scan QR</Badge>
+              : st.waAuto ? <Badge tone="ok">Aktif</Badge> : <Badge tone="mute">Tersambung, otomatis mati</Badge>}
+          </div>
+          <p className="text-[15px] text-muted">Kirim pengingat tagihan ke WhatsApp penghuni secara otomatis setiap pagi sekitar jam 08.00, lewat server <a className="link" href="https://github.com/aldinokemal/go-whatsapp-web-multidevice" target="_blank" rel="noopener">GOWA</a> di VPS milikmu. Berlaku untuk semua kosmu.</p>
+          {!waFeature ? <p className="rounded-xl bg-warn-50 p-3 text-[15px] text-warn">Tersedia di paket Juragan ke atas. <Link className="link" href="/app/langganan">Lihat paket</Link></p> : null}
+          {conf && waState && !waState.ok ? <p role="alert" className="rounded-xl bg-late-50 p-3 text-[15px] text-late">{waState.error}</p> : null}
+          {waState?.ok && waState.loggedIn && waState.jid ? <p className="text-[14px] text-muted">Mengirim dari nomor <b className="text-ink">+{waState.jid.split(/[@:]/)[0]}</b></p> : null}
+          <details className="rounded-xl bg-sunk/60 p-3 text-[15px]" open={!conf}>
+            <summary className="font-semibold">Cara menyiapkan (sekali saja)</summary>
+            <ol className="mt-2 grid list-decimal gap-1.5 pl-5 text-muted">
+              <li>Siapkan <b className="text-ink">nomor WhatsApp khusus kos</b>, jangan nomor pribadi. GOWA bukan API resmi WhatsApp, jadi nomor bisa dibatasi bila mengirim terlalu banyak.</li>
+              <li>Jalankan GOWA di VPS dengan file <code>deploy/gowa</code> dari repo ini (ada docker-compose, password, dan HTTPS otomatis).</li>
+              <li>Buka alamat server GOWA di browser, masuk dengan username dan password tadi, lalu scan QR dengan WhatsApp nomor kos.</li>
+              <li>Isi alamat, username, dan password di bawah, simpan, lalu tekan Tes kirim.</li>
+            </ol>
+          </details>
+          <form action={saveWa} className="grid gap-4">
+            <label className="label">Alamat server GOWA<input name="url" defaultValue={st.gowaUrl || ""} placeholder="https://wa.domainmu.com" inputMode="url" autoComplete="off" /></label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="label">Username<input name="user" defaultValue={st.gowaUser || ""} autoComplete="off" /></label>
+              <label className="label">Password<input name="pass" type="password" autoComplete="new-password" placeholder={st.gowaPassEnc ? "Tersimpan. Isi hanya bila ingin mengganti." : ""} /></label>
+            </div>
+            <label className="label">ID perangkat <span className="hint">Kosongkan bila GOWA hanya punya satu nomor.</span><input name="device" defaultValue={st.gowaDevice || ""} autoComplete="off" /></label>
+            <fieldset className="fieldset">
+              <legend className="legend">Kirim pengingat pada</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {STAGE_OPTIONS.map((o) => <label key={o.v} className="flex items-center gap-3 text-[15px]"><input type="checkbox" name="stage" value={o.v} defaultChecked={stages.has(o.v)} />{o.label}</label>)}
+              </div>
+              <p className="hint">Sebelum jatuh tempo memakai template Pengingat, setelah jatuh tempo memakai template Lewat jatuh tempo. Satu tagihan hanya menerima satu pesan per jadwal, dan pesan berhenti begitu tagihan lunas.</p>
+            </fieldset>
+            <label className="flex items-start gap-3 text-[15px]"><input type="checkbox" name="auto" value="1" defaultChecked={st.waAuto} /><span><b>Aktifkan pengiriman otomatis</b><span className="hint block">Pesan dikirim dengan jeda beberapa detik antarpenghuni, maksimal 120 pesan per hari.</span></span></label>
+            <div className="flex flex-wrap gap-2"><Submit>Simpan</Submit></div>
+          </form>
+          {conf ? (
+            <div className="grid gap-3 border-t border-line pt-4">
+              <form action={testWa} className="flex flex-wrap items-end gap-2">
+                <label className="label min-w-0 flex-1">Tes kirim ke nomor<input name="phone" type="tel" inputMode="tel" defaultValue={p.phone} placeholder="08xxxxxxxxxx" /></label>
+                <Submit className="btn" pendingText="Mengirim">Tes kirim</Submit>
+              </form>
+              <div className="flex flex-wrap gap-2">
+                {st.waAuto ? <form action={runWaNow}><Submit className="btn btn-sm" pendingText="Mengirim pengingat">Kirim pengingat hari ini sekarang</Submit></form> : null}
+                <form action={saveWa}><input type="hidden" name="remove" value="1" /><ConfirmSubmit className="btn btn-danger btn-sm" confirm="Tekan lagi untuk memutus">Putuskan</ConfirmSubmit></form>
+              </div>
+            </div>
+          ) : null}
+          {logs.length ? (
+            <div className="border-t border-line pt-4">
+              <p className="mb-2 font-semibold">Kiriman terakhir di {p.name}</p>
+              <ul className="divide text-[14px]">
+                {logs.map((l) => {
+                  const inv = ctx.invoices.find((i) => i.id === l.invoiceId);
+                  return (
+                    <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <span><b>{ctx.tenant(l.tenantId)?.name || "Penghuni"}</b> <span className="text-muted">{inv?.no} · {stageLabel(l.stage)} · {fmtDate(l.at.slice(0, 10))}</span>{l.error ? <span className="block text-[13px] text-muted">{l.error}</span> : null}</span>
+                      <Badge tone={l.status === "sent" ? "ok" : l.status === "failed" ? "late" : "mute"}>{l.status === "sent" ? "Terkirim" : l.status === "failed" ? "Gagal" : "Dilewati"}</Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+
         <section id="template" className="card card-pad scroll-mt-24">
           <h2>Pesan WhatsApp</h2>
-          <p className="mt-1 text-[15px] text-muted">Kata dalam kurung kurawal diganti otomatis: {"{nama} {kamar} {kos} {periode} {total} {sisa} {jatuh_tempo} {hari} {denda} {rekening} {link_bayar}"}. Pesan lunas memakai {"{jumlah} {tanggal} {kuitansi} {link_kuitansi}"}.</p>
+          <p className="mt-1 text-[15px] text-muted">Kata dalam kurung kurawal diganti otomatis: {"{nama} {kamar} {kos} {periode} {total} {sisa} {jatuh_tempo} {kapan} {hari} {denda} {rekening} {link_bayar}"}. Pesan lunas memakai {"{jumlah} {tanggal} {kuitansi} {link_kuitansi}"}.</p>
           <form action={saveTemplates} className="mt-4 grid gap-4">
             <label className="label">Tagihan baru<textarea name="tagihan" rows={5} defaultValue={ctx.templates.tagihan} /></label>
+            <label className="label">Pengingat sebelum jatuh tempo<textarea name="pengingat" rows={4} defaultValue={ctx.templates.pengingat} /></label>
             <label className="label">Lewat jatuh tempo<textarea name="telat" rows={4} defaultValue={ctx.templates.telat} /></label>
             <label className="label">Pembayaran diterima<textarea name="lunas" rows={3} defaultValue={ctx.templates.lunas} /></label>
             <div className="flex flex-wrap gap-2"><Submit>Simpan template</Submit></div>

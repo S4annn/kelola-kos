@@ -15,7 +15,9 @@ export async function baseUrl() {
 export const invoiceLabel = (i: Pick<InvoiceLike, "type" | "periodStart" | "periodEnd" | "items">) =>
   i.type === "rent" ? `${fmtDate(i.periodStart)} s.d. ${fmtDate(i.periodEnd)}` : i.items[0]?.desc || "Tagihan lain";
 
-export function invoiceMessage(ctx: PageCtx, i: InvoiceLike & { payToken: string }, base: string) {
+export type MsgCtx = Pick<PageCtx, "today" | "tenant" | "room" | "prop" | "templates" | "paid">;
+
+export function invoiceMessage(ctx: MsgCtx, i: InvoiceLike & { payToken: string }, base: string, kind?: "pengingat") {
   const late = diffDays(i.due, ctx.today);
   const fee = i.items.find((x) => x.kind === "late_fee");
   const v = {
@@ -30,8 +32,10 @@ export function invoiceMessage(ctx: PageCtx, i: InvoiceLike & { payToken: string
     denda: fee ? `Termasuk denda ${rp(fee.amount)}. ` : "",
     rekening: ctx.prop.bank || "rekening pemilik kos",
     link_bayar: `${base}/bayar/${i.payToken}`,
+    kapan: late === 0 ? "hari ini" : late === -1 ? "besok" : `${-late} hari lagi`,
   };
-  return fillTemplate(late > 0 ? ctx.templates.telat : ctx.templates.tagihan, v).trim();
+  const tpl = late > 0 ? ctx.templates.telat : kind === "pengingat" ? ctx.templates.pengingat : ctx.templates.tagihan;
+  return fillTemplate(tpl, v).trim();
 }
 
 export function receiptMessage(ctx: PageCtx, p: Payment, base: string) {

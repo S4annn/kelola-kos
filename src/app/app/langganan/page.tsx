@@ -37,6 +37,7 @@ export default async function Langganan({ searchParams }: { searchParams: Promis
               <ul className="my-4 grid gap-1.5 text-[15px]">
                 <li className="flex gap-2"><Icon name="door" className="mt-0.5 size-4 shrink-0 text-brand" />Sampai {p.maxRooms} kamar</li>
                 <li className="flex gap-2"><Icon name="key" className="mt-0.5 size-4 shrink-0 text-brand" />{p.maxStaff ? `${p.maxStaff} akun penjaga` : "Tanpa akun penjaga"}</li>
+                <li className="flex gap-2"><Icon name="wa" className="mt-0.5 size-4 shrink-0 text-brand" />{p.features.waAuto ? "Pengingat WhatsApp otomatis" : "Pengingat WhatsApp manual"}</li>
                 <li className="flex gap-2"><Icon name="shield" className="mt-0.5 size-4 shrink-0 text-brand" />{p.features.detector ? "Pemeriksaan harian dan email pagi" : "Tanpa pemeriksaan harian"}</li>
                 <li className="flex gap-2"><Icon name="globe" className="mt-0.5 size-4 shrink-0 text-brand" />{p.features.booking ? "Halaman publik dan booking DP" : "Tanpa halaman publik"}</li>
                 <li className="flex gap-2"><Icon name="download" className="mt-0.5 size-4 shrink-0 text-brand" />{p.features.excel ? "Laporan Excel" : "Laporan CSV"}</li>

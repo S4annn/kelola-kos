@@ -20,6 +20,8 @@ import {
 } from "@/lib/billing";
 import { encrypt, token } from "@/lib/crypto";
 import { seedDemo } from "@/lib/demo";
+import { checkGowaUrl, gowaConf, gowaSend, gowaStatus, STAGE_OPTIONS } from "@/lib/whatsapp";
+import { runReminders } from "@/lib/reminders";
 
 /* ---------- pembaca formulir ---------- */
 const s = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -536,7 +538,7 @@ export async function saveTemplates(fd: FormData) {
     await db.update(ownerSettings).set({ templates: null }).where(eq(ownerSettings.userId, user.id));
     await done("Template dikembalikan ke teks bawaan.", "/app/pengaturan#template");
   }
-  const t = { tagihan: s(fd, "tagihan", 2000), telat: s(fd, "telat", 2000), lunas: s(fd, "lunas", 2000) };
+  const t = { tagihan: s(fd, "tagihan", 2000), telat: s(fd, "telat", 2000), lunas: s(fd, "lunas", 2000), pengingat: s(fd, "pengingat", 2000) };
   await db.update(ownerSettings).set({
     templates: Object.fromEntries(Object.entries(t).filter(([k, v]) => v && v !== DEFAULT_TEMPLATES[k as keyof typeof t])),
   }).where(eq(ownerSettings.userId, user.id));
@@ -729,4 +731,65 @@ export async function startPlanPayment(fd: FormData) {
   }
   await db.insert(gatewayOrders).values({ orderId, kind: "plan", userId: ctx.user.id, planTier: tier, planMonths: months, amount, redirectUrl: url });
   redirect(url);
+}
+
+
+/* ---------- WhatsApp otomatis (GOWA) ---------- */
+const WA_BACK = "/app/pengaturan#whatsapp";
+
+export async function saveWa(fd: FormData) {
+  const ctx = await guard("owner", WA_BACK);
+  if (fd.get("remove")) {
+    await db.update(ownerSettings).set({ waAuto: false, gowaUrl: null, gowaUser: null, gowaPassEnc: null, gowaDevice: null }).where(eq(ownerSettings.userId, ctx.user.id));
+    await log(ctx, "wa_disconnect", "memutus WhatsApp otomatis");
+    await done("WhatsApp otomatis diputus.", WA_BACK);
+  }
+  if (!ctx.plan.def.features.waAuto) await fail("WhatsApp otomatis tersedia di paket Juragan ke atas.", "/app/langganan");
+  const url = checkGowaUrl(s(fd, "url", 300));
+  if (!url.ok) await fail(url.error, WA_BACK);
+  const pass = s(fd, "pass", 200);
+  const allowed = new Set(STAGE_OPTIONS.map((o) => o.v));
+  const stages = fd.getAll("stage").map((v) => Number(v)).filter((v) => allowed.has(v));
+  const auto = fd.get("auto") === "1";
+  if (auto && !stages.length) await fail("Pilih minimal satu jadwal pengingat.", WA_BACK);
+  await db.update(ownerSettings).set({
+    gowaUrl: (url as { url: string }).url, gowaUser: s(fd, "user", 100) || null, gowaDevice: s(fd, "device", 100) || null,
+    ...(pass ? { gowaPassEnc: encrypt(pass) } : {}),
+    waStages: stages.sort((a, b) => a - b), waAuto: auto,
+  }).where(eq(ownerSettings.userId, ctx.user.id));
+  await log(ctx, "wa_settings", auto ? `mengaktifkan WhatsApp otomatis (${stages.join(", ")})` : "menyimpan pengaturan WhatsApp, otomatis nonaktif");
+  await done(auto ? "Pengaturan disimpan. Pengingat dikirim otomatis setiap pagi sekitar jam 08.00." : "Pengaturan disimpan. Pengingat otomatis belum aktif.", WA_BACK);
+}
+
+export async function testWa(fd: FormData) {
+  const ctx = await guard("owner", WA_BACK);
+  const conf = gowaConf(await getSettings(ctx.user.id));
+  if (!conf) await fail("Simpan alamat server WhatsApp dulu.", WA_BACK);
+  const st = await gowaStatus(conf!);
+  if (!st.ok) await fail(st.error, WA_BACK);
+  if (st.ok && !st.loggedIn) await fail("Server tersambung, tapi WhatsApp belum login. Buka halaman server GOWA dan scan QR dengan WhatsApp di HP.", WA_BACK);
+  const to = s(fd, "phone", 30) || ctx.prop.phone;
+  if (!to) await fail("Isi nomor tujuan tes.", WA_BACK);
+  const r = await gowaSend(conf!, to, `Tes dari Juragan Kos untuk ${ctx.prop.name}: WhatsApp otomatis sudah tersambung.`);
+  if (!r.ok) await fail(`Gagal mengirim: ${r.error}`, WA_BACK);
+  await done(`Pesan tes terkirim ke ${to}.`, WA_BACK);
+}
+
+export async function runWaNow() {
+  const ctx = await guard("owner", WA_BACK);
+  const st = await getSettings(ctx.user.id);
+  if (!ctx.plan.def.features.waAuto) await fail("WhatsApp otomatis tersedia di paket Juragan ke atas.", "/app/langganan");
+  if (!st.waAuto || !gowaConf(st)) await fail("Aktifkan WhatsApp otomatis dulu.", WA_BACK);
+  const base = await baseUrl();
+  const budget = { left: 60 };
+  const tot = { sent: 0, failed: 0, skipped: 0 };
+  let err = "";
+  for (const p of await db.select().from(properties).where(eq(properties.ownerId, ctx.user.id))) {
+    await runEngine(p);
+    const r = await runReminders(p, st, base, budget);
+    tot.sent += r.sent; tot.failed += r.failed; tot.skipped += r.skipped; err ||= r.error || "";
+  }
+  await log(ctx, "wa_run", `menjalankan pengingat WhatsApp: ${tot.sent} terkirim, ${tot.failed} gagal`);
+  if (err) await fail(`${tot.sent} terkirim, ${tot.failed} gagal: ${err}`, WA_BACK);
+  await done(tot.sent + tot.failed + tot.skipped ? `Pengingat hari ini: ${tot.sent} terkirim, ${tot.failed} gagal, ${tot.skipped} dilewati.` : "Tidak ada tagihan yang jadwal pengingatnya hari ini.", WA_BACK);
 }

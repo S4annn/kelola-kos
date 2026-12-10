@@ -218,6 +218,7 @@ export default async function Landing() {
               <tr><th>{c.pricing.rows.rooms}</th>{tiers.map((k) => <td key={k}>{c.pricing.upTo(PLANS[k].maxRooms)}</td>)}</tr>
               <tr><th>{c.pricing.rows.staff}</th>{tiers.map((k) => <td key={k}>{PLANS[k].maxStaff || "-"}</td>)}</tr>
               <tr><th>{c.pricing.rows.core}</th>{tiers.map((k) => <td key={k}><Icon name="check" className="size-5 text-ok" /></td>)}</tr>
+              <tr><th>{c.pricing.rows.waAuto}</th>{tiers.map((k) => <td key={k}>{PLANS[k].features.waAuto ? <Icon name="check" className="size-5 text-ok" /> : "-"}</td>)}</tr>
               <tr><th>{c.pricing.rows.detector}</th>{tiers.map((k) => <td key={k}>{PLANS[k].features.detector ? <Icon name="check" className="size-5 text-ok" /> : "-"}</td>)}</tr>
               <tr><th>{c.pricing.rows.booking}</th>{tiers.map((k) => <td key={k}>{PLANS[k].features.booking ? <Icon name="check" className="size-5 text-ok" /> : "-"}</td>)}</tr>
               <tr><th>{c.pricing.rows.report}</th>{tiers.map((k) => <td key={k}>{PLANS[k].features.excel ? c.pricing.excel : c.pricing.csv}</td>)}</tr>

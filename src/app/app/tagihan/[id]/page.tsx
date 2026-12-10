@@ -6,6 +6,10 @@ import { fmtDate, invoiceStatus, remainOf, rp, total, waLink } from "@/lib/billi
 import { Badge, BackLink, KV, PageHead, Section } from "@/components/ui";
 import { ConfirmSubmit, CopyButton, MoneyInput, Submit } from "@/components/client";
 import { addInvoiceItem, voidInvoice, waiveLateFee } from "../../actions";
+import { asc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { waLogs } from "@/db/schema";
+import { stageLabel } from "@/lib/whatsapp";
 
 export default async function TagihanDetail({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getPage();
@@ -18,6 +22,7 @@ export default async function TagihanDetail({ params }: { params: Promise<{ id: 
   const live = i.status !== "void", rem = remainOf(i, ctx.paid), paid = ctx.paid.get(i.id) || 0;
   const pays = ctx.payments.filter((p) => p.status !== "reversed" && p.alloc.some((a) => a.inv === i.id));
   const fee = i.items.find((x) => x.kind === "late_fee");
+  const wa = await db.select().from(waLogs).where(eq(waLogs.invoiceId, i.id)).orderBy(asc(waLogs.at));
   return (
     <>
       <BackLink href="/app/tagihan">Tagihan</BackLink>
@@ -61,6 +66,19 @@ export default async function TagihanDetail({ params }: { params: Promise<{ id: 
               <p className="mt-1 text-[15px] text-muted">{ctx.onlinePay ? "Penghuni bisa bayar online lewat QRIS, transfer bank, atau e-wallet. Status lunas tercatat otomatis." : "Penghuni bisa melihat rincian dan nomor rekening. Aktifkan Midtrans di Pengaturan supaya bisa bayar online."}</p>
               <p className="mt-3 rounded-xl bg-sunk px-3 py-2 text-[13px] break-all">{payLink}</p>
               <div className="mt-3 flex flex-wrap gap-2"><CopyButton text={payLink} label="Salin link" /><a className="btn" href={payLink} target="_blank" rel="noopener">Buka</a></div>
+            </div>
+          ) : null}
+          {wa.length ? (
+            <div className="card card-pad">
+              <h2>Pengingat WhatsApp otomatis</h2>
+              <ul className="mt-2 grid gap-2 text-[15px]">
+                {wa.map((l) => (
+                  <li key={l.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{stageLabel(l.stage)}, {fmtDate(l.at.slice(0, 10))}{l.error ? <span className="block text-[13px] text-muted">{l.error}</span> : null}</span>
+                    <Badge tone={l.status === "sent" ? "ok" : l.status === "failed" ? "late" : "mute"}>{l.status === "sent" ? "Terkirim" : l.status === "failed" ? "Gagal" : "Dilewati"}</Badge>
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
           {live ? (

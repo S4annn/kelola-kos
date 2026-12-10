@@ -23,6 +23,7 @@ Next.js 16, Turso (libSQL) dengan Drizzle ORM, Auth.js (login Google), Tailwind 
 - **Halaman publik kos (`/kos/<slug>`)**: tipe kamar, harga, fasilitas, kamar kosong dari data asli, dan formulir booking. DP dibayar lewat Midtrans pemilik, lalu dipotong otomatis saat check-in dari booking.
 - **Sewa 1 sampai 12 bulan**: lama bayar bebas per penghuni, dengan harga paket 3, 6, dan 12 bulan bila diisi.
 - **Laporan Excel**: satu file per bulan berisi pembayaran, pengeluaran, tunggakan, dan penghuni aktif, dengan total berupa rumus.
+- **Pengingat WhatsApp otomatis (`src/lib/reminders.ts`, `src/lib/whatsapp.ts`)**: lewat server GOWA milik pemilik kos. Jadwal bisa dipilih (H-3, H-1, hari H, H+1, H+3, H+7), dikirim tiap pagi 08.00 WIB dengan jeda acak, satu pesan per tagihan per tahap, riwayat tampil di tagihan dan Pengaturan. Panduan server: `deploy/gowa/README.md`.
 - **Paket langganan (`src/lib/plans.ts`)**: Gratis, Juragan, dan Juragan Plus dengan batas kamar dan penjaga, uji coba 30 hari, dibayar lewat Midtrans milik pengelola aplikasi. Harga di file itu adalah usulan, ubah sesuai keputusanmu.
 - **Kos contoh** untuk mencoba aplikasi, bisa dihapus dengan satu tombol.
 

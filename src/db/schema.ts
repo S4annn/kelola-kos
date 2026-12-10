@@ -54,7 +54,7 @@ export const verificationTokens = sqliteTable(
 export const ownerSettings = sqliteTable("owner_settings", {
   userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
   activePropertyId: text("active_property_id"),
-  templates: text("templates", { mode: "json" }).$type<Partial<Record<"tagihan" | "telat" | "lunas", string>>>(),
+  templates: text("templates", { mode: "json" }).$type<Partial<Record<"tagihan" | "telat" | "lunas" | "pengingat", string>>>(),
   midtransServerKeyEnc: text("midtrans_server_key_enc"),
   midtransClientKey: text("midtrans_client_key"),
   midtransProduction: integer("midtrans_production", { mode: "boolean" }).notNull().default(false),
@@ -63,6 +63,13 @@ export const ownerSettings = sqliteTable("owner_settings", {
   planUntil: text("plan_until"),
   trialUntil: text("trial_until"),
   digestEmail: integer("digest_email", { mode: "boolean" }).notNull().default(true),
+  // WhatsApp otomatis lewat server GOWA milik pemilik
+  waAuto: integer("wa_auto", { mode: "boolean" }).notNull().default(false),
+  gowaUrl: text("gowa_url"),
+  gowaUser: text("gowa_user"),
+  gowaPassEnc: text("gowa_pass_enc"),
+  gowaDevice: text("gowa_device"),
+  waStages: text("wa_stages", { mode: "json" }).$type<number[]>(),
 });
 
 /* ---------- Kos ---------- */
@@ -388,3 +395,21 @@ export type Activity = typeof activity.$inferSelect;
 export type Alert = typeof alerts.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;
 export type OwnerSettings = typeof ownerSettings.$inferSelect;
+
+/** Riwayat pengingat WhatsApp otomatis. Satu tagihan hanya dikirimi satu pesan per tahap. */
+export const waLogs = sqliteTable(
+  "wa_log",
+  {
+    id: id(),
+    propertyId: text("property_id").notNull().references(() => properties.id, { onDelete: "cascade" }),
+    invoiceId: text("invoice_id").notNull().references(() => invoices.id, { onDelete: "cascade" }),
+    tenantId: text("tenant_id"),
+    stage: integer("stage").notNull(),
+    phone: text("phone").notNull().default(""),
+    status: text("status").$type<"sent" | "failed" | "skipped">().notNull(),
+    error: text("error").notNull().default(""),
+    at: text("at").notNull().$defaultFn(() => new Date().toISOString()),
+  },
+  (t) => [uniqueIndex("wa_log_inv_stage").on(t.invoiceId, t.stage)],
+);
+export type WaLog = typeof waLogs.$inferSelect;

@@ -1,0 +1,37 @@
+# Server WhatsApp (GOWA) untuk pengingat otomatis Juragan Kos.
+# Jalankan di VPS: salin folder ini, buat file .env dari .env.example, lalu `docker compose up -d`.
+# Caddy membuat sertifikat HTTPS otomatis untuk domain di WA_DOMAIN.
+services:
+  gowa:
+    image: aldinokemal2104/go-whatsapp-web-multidevice:latest
+    restart: unless-stopped
+    environment:
+      APP_PORT: "3000"
+      APP_BASIC_AUTH: "${GOWA_USER}:${GOWA_PASS}"
+      APP_OS: "Juragan Kos"
+    volumes:
+      - ./storages:/app/storages
+      - ./statics:/app/statics
+    expose:
+      - "3000"
+    logging:
+      driver: json-file
+      options: { max-size: "200k", max-file: "10" }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      WA_DOMAIN: "${WA_DOMAIN}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [gowa]
+
+volumes:
+  caddy_data:
+  caddy_config:

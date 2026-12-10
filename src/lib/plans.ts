@@ -4,23 +4,23 @@ import { addDays, mk, parts } from "./billing";
  * ubah sesuai keputusan bisnismu, semua halaman membaca dari file ini.
  */
 export type Tier = "gratis" | "juragan" | "plus";
-export type Features = { detector: boolean; booking: boolean; staff: boolean; excel: boolean };
+export type Features = { detector: boolean; booking: boolean; staff: boolean; excel: boolean; waAuto: boolean };
 export type PlanDef = { tier: Tier; name: string; monthly: number; maxRooms: number; maxStaff: number; features: Features; blurb: string };
 
 export const PLANS: Record<Tier, PlanDef> = {
   gratis: {
     tier: "gratis", name: "Gratis", monthly: 0, maxRooms: 10, maxStaff: 0,
-    features: { detector: false, booking: false, staff: false, excel: false },
+    features: { detector: false, booking: false, staff: false, excel: false, waAuto: false },
     blurb: "Untuk kos kecil yang dikelola sendiri.",
   },
   juragan: {
     tier: "juragan", name: "Juragan", monthly: 59000, maxRooms: 40, maxStaff: 2,
-    features: { detector: true, booking: true, staff: true, excel: true },
+    features: { detector: true, booking: true, staff: true, excel: true, waAuto: true },
     blurb: "Untuk kos yang dibantu penjaga.",
   },
   plus: {
     tier: "plus", name: "Juragan Plus", monthly: 129000, maxRooms: 150, maxStaff: 10,
-    features: { detector: true, booking: true, staff: true, excel: true },
+    features: { detector: true, booking: true, staff: true, excel: true, waAuto: true },
     blurb: "Untuk pemilik beberapa kos.",
   },
 };
