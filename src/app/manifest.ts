@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Juragan Kos",
     short_name: "Juragan Kos",
-    description: "Kelola kos dari HP: kamar, penghuni, tagihan otomatis, pembayaran online, dan pemeriksaan harian.",
+    description: "Aplikasi manajemen kos-kosan: kamar, penghuni, tagihan sewa, pembayaran online, dan laporan keuangan.",
     id: "/app",
     start_url: "/app",
     scope: "/",

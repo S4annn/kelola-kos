@@ -29,6 +29,13 @@ const month: [string, string, string, string][] = [
   ["Saat keluar", "H", "Deposit dihitung", "Potongan, tunggakan, dan saldo lebih bayar dihitung, sisanya tinggal dikembalikan."],
 ];
 
+const features: [string, string, string[]][] = [
+  ["door", "Kamar dan penghuni", ["Denah kamar per lantai", "Tipe kamar, harga, fasilitas", "Check-in, kontrak, deposit", "Data dan kontak penghuni"]],
+  ["receipt", "Tagihan dan pembayaran", ["Tagihan sewa otomatis", "Sewa 1 sampai 12 bulan", "Denda telat bayar", "Bayar online dan kuitansi digital"]],
+  ["wallet", "Keuangan kos", ["Uang masuk dan pengeluaran", "Daftar tunggakan", "Laba rugi per bulan", "Laporan Excel"]],
+  ["shield", "Penjaga dan keamanan", ["Akun penjaga dengan izin", "Setoran uang tunai", "Log aktivitas", "Pemeriksaan harian"]],
+];
+
 const faq: [string, string][] = [
   ["Apakah penghuni harus memasang aplikasi?", "Tidak. Penghuni menerima link portal pribadi lewat WhatsApp dan membukanya di browser HP. Tidak perlu daftar atau membuat password."],
   ["Uang pembayaran online masuk ke mana?", "Ke akun Midtrans milikmu sendiri, lalu dicairkan Midtrans ke rekening bankmu. Juragan Kos tidak pernah memegang uang sewa."],
@@ -46,9 +53,12 @@ export default async function Landing() {
     <>
       <section className="mx-auto grid max-w-6xl items-center gap-6 px-5 pt-10 pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:pt-16">
         <div>
-          <p className="inline-flex items-center gap-2 text-[15px] font-semibold text-brand"><span className="size-2 rounded-full bg-lamp shadow-[0_0_10px_var(--color-lamp)]" />Untuk pemilik kos di Indonesia</p>
-          <h1 className="mt-3 text-[38px] sm:text-[56px]">Lihat kosmu menyala, kamar demi kamar.</h1>
-          <p className="mt-4 max-w-xl text-lg text-muted">Tagihan terbit sendiri, penghuni bayar dari HP, dan setiap pagi kamu tahu kalau ada yang janggal dengan uang atau kamar yang dipegang penjaga.</p>
+          <p className="inline-flex items-center gap-2 text-[15px] font-semibold text-brand"><span className="size-2 rounded-full bg-lamp shadow-[0_0_10px_var(--color-lamp)]" />Aplikasi manajemen kos-kosan</p>
+          <h1 className="mt-3 text-[36px] sm:text-[52px]">Urus kos-kosan dari HP, tanpa buku catatan.</h1>
+          <p className="mt-4 max-w-xl text-lg text-muted">Catat kamar dan penghuni, buat tagihan sewa otomatis, terima pembayaran online, kirim pengingat lewat WhatsApp, dan lihat laporan keuangan kos. Semua dalam satu aplikasi untuk pemilik kos.</p>
+          <ul className="mt-5 flex max-w-xl flex-wrap gap-2 text-[14px] font-semibold">
+            {["Denah kamar", "Data penghuni", "Tagihan otomatis", "Bayar online", "Pengingat WA", "Laporan keuangan", "Akun penjaga"].map((x) => <li key={x} className="rounded-full bg-white/80 px-3 py-1.5 ring-1 ring-line">{x}</li>)}
+          </ul>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href={cta.href} className="btn btn-primary min-h-12 px-6 text-base">{cta.label}</Link>
             <a href="#harga" className="btn min-h-12 px-6 text-base">Lihat harga</a>
@@ -66,12 +76,28 @@ export default async function Landing() {
         </div>
       </section>
 
+      <section id="fitur" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-16">
+        <h2 className="text-[28px] sm:text-[36px]">Semua yang diurus pemilik kos</h2>
+        <p className="mt-2 max-w-2xl text-[17px] text-muted">Dari kamar pertama sampai laporan akhir bulan, untuk kos putra, putri, campur, maupun pasutri.</p>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {features.map(([icon, title, items]) => (
+            <div key={title} className="card reveal p-5">
+              <span className="grid size-11 place-items-center rounded-2xl bg-brand-50 text-brand ring-1 ring-brand-100"><Icon name={icon} /></span>
+              <h3 className="mt-4 text-[19px] font-bold">{title}</h3>
+              <ul className="mt-3 grid gap-2 text-[15px] text-muted">
+                {items.map((x) => <li key={x} className="flex gap-2"><Icon name="check" className="mt-0.5 size-4 shrink-0 text-ok" />{x}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <section className="px-2 sm:px-4">
         <div className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[32px] px-5 py-14 text-white sm:px-10" style={{ background: "radial-gradient(600px 400px at 85% 0%, rgb(245 185 65 / .22), transparent 70%), linear-gradient(160deg, #0e6b57, #083f35)" }}>
           <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
             <div className="reveal">
-              <p className="text-sm font-bold text-lamp">Pemeriksaan harian</p>
-              <h2 className="mt-2 text-[30px] leading-tight text-white sm:text-[40px]">Tahu lebih dulu sebelum uang kos bocor.</h2>
+              <p className="text-sm font-bold text-lamp">Pantau penjaga kos</p>
+              <h2 className="mt-2 text-[30px] leading-tight text-white sm:text-[40px]">Kos dijaga orang lain? Uang sewa tetap terpantau.</h2>
               <p className="mt-4 text-[17px] text-white/75">Setiap tindakan penjaga tercatat: siapa mencatat pembayaran, siapa membatalkan tagihan, siapa menurunkan harga. Setiap malam aplikasi memeriksa catatan itu dan mengirim ringkasan ke emailmu.</p>
               <ul className="mt-6 grid gap-2.5 text-[15px] text-white/90">
                 <li className="flex gap-2.5"><Icon name="cash" className="mt-0.5 size-5 shrink-0 text-lamp" />Setoran tunai penjaga dengan selisih yang tercatat</li>
@@ -97,7 +123,7 @@ export default async function Landing() {
 
       <section className="mx-auto grid max-w-6xl gap-5 px-5 py-16 md:grid-cols-2">
         <div className="card reveal relative overflow-hidden p-6 sm:p-8">
-          <h2 className="text-[26px] sm:text-[30px]">Penghuni punya portal sendiri</h2>
+          <h2 className="text-[26px] sm:text-[30px]">Penghuni bayar sewa lewat HP</h2>
           <p className="mt-2 text-[16px] text-muted">Satu link pribadi per penghuni lewat WhatsApp: bayar tagihan, unduh kuitansi, lapor kerusakan, ajukan keluar. Tanpa install, tanpa password.</p>
           <div aria-hidden="true" className="relative mx-auto mt-8 h-[300px] max-w-[260px]">
             <div className="absolute inset-x-6 top-0 bottom-[-40px] rounded-[30px] border-[7px] border-ink bg-bg p-4 shadow-[var(--shadow-lift)]">
@@ -111,7 +137,7 @@ export default async function Landing() {
           </div>
         </div>
         <div className="card reveal relative overflow-hidden p-6 sm:p-8">
-          <h2 className="text-[26px] sm:text-[30px]">Kamar kosong cepat terisi</h2>
+          <h2 className="text-[26px] sm:text-[30px]">Promosikan kamar kosong</h2>
           <p className="mt-2 text-[16px] text-muted">Halaman kosmu sendiri untuk dibagikan di Instagram, WhatsApp, atau Google Maps. Harga dan kamar kosong selalu sesuai data. Calon penghuni booking dan bayar DP dari HP.</p>
           <div aria-hidden="true" className="relative mt-8 rounded-3xl bg-bg p-4 ring-1 ring-line">
             <div className="flex items-start justify-between gap-3"><div><p className="font-display text-lg font-bold">Kos Melati</p><p className="text-[13px] text-muted">Jl. Kaliurang km 7</p></div><span className="badge badge-ok">3 kamar kosong</span></div>
@@ -126,9 +152,9 @@ export default async function Landing() {
         </div>
       </section>
 
-      <section id="fitur" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-16">
-        <h2 className="text-[28px] sm:text-[36px]">Satu bulan di kosmu</h2>
-        <p className="mt-2 max-w-2xl text-[17px] text-muted">Pekerjaan bulanan yang biasanya kamu kerjakan sendiri, sekarang jalan otomatis.</p>
+      <section className="mx-auto max-w-6xl px-5 pb-16">
+        <h2 className="text-[28px] sm:text-[36px]">Yang dikerjakan aplikasi setiap bulan</h2>
+        <p className="mt-2 max-w-2xl text-[17px] text-muted">Pekerjaan rutin mengelola kos yang biasanya dicatat manual di buku atau Excel.</p>
         <ol className="relative mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {month.map(([when, day, title, body]) => (
             <li key={title} className="card reveal relative p-5">
@@ -188,8 +214,8 @@ export default async function Landing() {
       <section className="px-2 pb-10 sm:px-4">
         <div className="hero mx-auto grid max-w-[1200px] items-center gap-6 sm:p-10 md:grid-cols-[1.2fr_1fr]">
           <div className="relative z-10">
-            <h2 className="text-[28px] leading-tight sm:text-[38px]">Nyalakan kosmu malam ini.</h2>
-            <p className="mt-3 text-[17px] text-muted">Mulai dengan kos contoh untuk mencoba, lalu masukkan kamarmu sendiri. Bisa dipasang di HP seperti aplikasi.</p>
+            <h2 className="text-[28px] leading-tight sm:text-[38px]">Mulai kelola kos-kosanmu hari ini.</h2>
+            <p className="mt-3 text-[17px] text-muted">Coba dulu dengan data kos contoh, lalu masukkan kamar dan penghuni kosmu sendiri. Bisa dipasang di HP seperti aplikasi biasa.</p>
             <Link href={cta.href} className="btn btn-primary mt-6 min-h-12 px-6 text-base">{session?.user ? "Buka dasbor" : `Coba ${TRIAL_DAYS} hari`}</Link>
           </div>
           <KosBuilding rooms={demoRooms.slice(0, 8).map((r) => ({ ...r, floor: r.floor, state: r.state === "telat" ? "isi" : r.state }))} className="mx-auto w-full max-w-[340px]" />
