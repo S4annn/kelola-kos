@@ -16,13 +16,13 @@ const demoAlerts: [string, string, string][] = [
   ["low", "Kamar 202 berstatus perbaikan 18 hari", "Kamar tidak menghasilkan sewa"],
 ];
 
-const more: [string, string, string][] = [
-  ["receipt", "Tagihan otomatis", "Dibuat 7 hari sebelum jatuh tempo, lengkap dengan prorata dan denda sesuai aturanmu."],
-  ["calendar", "Sewa 1 sampai 12 bulan", "Penghuni bebas memilih lama bayar, dengan harga khusus 3, 6, atau 12 bulan per tipe kamar."],
-  ["wa", "Tagih lewat WhatsApp", "Pesan sudah terisi nama, nominal, dan link bayar. Templatnya bisa kamu ubah."],
-  ["wallet", "Pembayaran online", "QRIS, transfer bank, dan e-wallet lewat akun Midtrans milikmu. Uang masuk langsung ke rekeningmu."],
-  ["people", "Keluar dan deposit", "Hitungan pengembalian deposit, potongan, dan saldo lebih bayar dikerjakan aplikasi."],
-  ["download", "Laporan Excel", "Pembayaran, pengeluaran, tunggakan, dan penghuni aktif dalam satu file per bulan."],
+const month: [string, string, string, string][] = [
+  ["7 hari sebelum", "H-7", "Tagihan terbit sendiri", "Lengkap dengan prorata, harga 1 sampai 12 bulan, dan link bayar. Pesan WA tinggal kirim."],
+  ["Jatuh tempo", "10", "Penghuni bayar dari HP", "QRIS, transfer bank, atau e-wallet lewat Midtrans milikmu. Kuitansi dan status lunas tercatat otomatis."],
+  ["Lewat tempo", "13", "Denda dihitung", "Sesuai aturanmu, per hari atau sekali. Pengingat kedua sudah berisi nominal terbaru."],
+  ["Setiap malam", "23.00", "Catatan penjaga diperiksa", "Uang tunai yang belum disetor, pembatalan, dan potongan harga masuk email pagimu."],
+  ["Akhir bulan", "31", "Laporan Excel jadi", "Pembayaran, pengeluaran, tunggakan, dan penghuni aktif dalam satu file."],
+  ["Saat keluar", "H", "Deposit dihitung", "Potongan, tunggakan, dan saldo lebih bayar dihitung, sisanya tinggal dikembalikan."],
 ];
 
 const faq: [string, string][] = [
@@ -52,16 +52,23 @@ export default async function Landing() {
         <div className="hero" aria-label="Contoh tampilan denah kamar">
           <p className="relative z-10 mb-3 text-sm font-semibold text-brand-600">Contoh denah kamar</p>
           <div className="relative z-10 grid grid-cols-4 gap-2.5 sm:gap-3">
-            {demoDoors.map(([n, k, l]) => (
-              <div key={n} className={`door door-${k} pointer-events-none`}>
+            {demoDoors.map(([n, k, l], i) => (
+              <div key={n} className={`door door-${k} drop pointer-events-none ${n === "103" ? "demo-door" : ""}`} style={{ "--d": `${0.08 * i}s` } as React.CSSProperties} aria-hidden="true">
                 <span className="text-xl font-bold sm:text-2xl">{n}</span>
-                <span className="text-[11px] font-bold leading-tight sm:text-xs">{l}</span>
+                {n === "103" ? (
+                  <span className="grid text-[11px] font-bold leading-tight sm:text-xs"><span className="demo-late [grid-area:1/1]">{l}</span><span className="demo-paid [grid-area:1/1]">Terisi</span></span>
+                ) : <span className="text-[11px] font-bold leading-tight sm:text-xs">{l}</span>}
               </div>
             ))}
           </div>
-          <div className="card relative z-10 mt-4 flex items-center justify-between gap-3 p-3.5">
-            <div><p className="text-sm font-bold">Tagihan kamar 103</p><p className="text-[13px] text-muted">Telat 4 hari, termasuk denda</p></div>
-            <span className="btn btn-wa btn-sm pointer-events-none">Tagih via WA</span>
+          <div className="card relative z-10 mt-4 overflow-hidden p-3.5" aria-label="Contoh tagihan kamar 103 yang dibayar lewat QRIS lalu tercatat lunas">
+            <p className="text-sm font-bold">Tagihan kamar 103, Desember</p>
+            <p className="money text-xl font-bold">Rp 1.150.000</p>
+            <div className="mt-1 grid text-[13px]">
+              <span className="demo-late [grid-area:1/1] text-late">Telat 4 hari, termasuk denda Rp 50.000</span>
+              <span className="demo-paid [grid-area:1/1] text-ok">Dibayar lewat QRIS, kuitansi terkirim</span>
+            </div>
+            <span aria-hidden="true" className="stamp demo-stamp right-4 top-3 text-[20px] text-ok">Lunas</span>
           </div>
         </div>
       </section>
@@ -93,29 +100,47 @@ export default async function Landing() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-6 px-5 py-16 md:grid-cols-2">
-        <div className="card card-pad sm:p-7">
-          <span className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand ring-1 ring-brand-100"><Icon name="people" /></span>
-          <h2 className="mt-4 text-2xl">Portal untuk penghuni</h2>
-          <p className="mt-2 text-[16px] text-muted">Satu link pribadi per penghuni. Dari situ penghuni melihat dan membayar tagihan, mengunduh kuitansi, melaporkan kerusakan, membaca pengumuman, dan mengajukan rencana keluar. Pertanyaan &quot;bulan ini berapa, Bu?&quot; berkurang.</p>
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="card drop-scroll grid items-center gap-6 p-5 sm:grid-cols-[minmax(0,1fr)_200px] sm:p-7">
+          <div>
+            <h2 className="text-2xl sm:text-[28px]">Penghuni punya portal sendiri</h2>
+            <p className="mt-2 text-[16px] text-muted">Satu link pribadi per penghuni, dikirim lewat WhatsApp. Dari situ penghuni membayar tagihan, mengunduh kuitansi, melaporkan kerusakan, membaca pengumuman, dan mengajukan rencana keluar. Pertanyaan &quot;bulan ini berapa, Bu?&quot; berkurang.</p>
+          </div>
+          <div aria-hidden="true" className="mx-auto w-[200px] rounded-[26px] border-[6px] border-ink bg-bg p-3 shadow-[var(--shadow-lift)] rotate-2">
+            <p className="text-[11px] font-semibold text-brand-600">Kos Melati</p>
+            <p className="font-serif text-[17px] font-semibold">Halo, Citra</p>
+            <p className="mt-2 text-[10px] text-muted">Yang perlu dibayar</p>
+            <p className="money text-[20px] font-bold">Rp 1.100.000</p>
+            <span className="btn btn-primary btn-sm pointer-events-none mt-2 w-full !min-h-8 text-[12px]">Bayar</span>
+            <div className="mt-3 grid gap-1.5 text-[10px]">
+              <span className="rounded bg-surface px-2 py-1.5 ring-1 ring-line">Kuitansi November</span>
+              <span className="rounded bg-surface px-2 py-1.5 ring-1 ring-line">Lapor kerusakan</span>
+            </div>
+          </div>
         </div>
-        <div className="card card-pad sm:p-7">
-          <span className="grid size-11 place-items-center rounded-xl bg-ok-50 text-ok ring-1 ring-ok/15"><Icon name="globe" /></span>
-          <h2 className="mt-4 text-2xl">Halaman kos dan booking</h2>
-          <p className="mt-2 text-[16px] text-muted">Halaman publik berisi tipe kamar, harga, fasilitas, dan jumlah kamar kosong yang selalu sesuai data. Calon penghuni booking dan membayar DP. Saat check-in, data booking dan DP terisi sendiri.</p>
+        <div className="pinned drop-scroll mx-auto max-w-sm" style={{ "--r": "1.2deg" } as React.CSSProperties}>
+          <p className="font-serif text-[26px] leading-tight font-semibold">Ada kamar kosong</p>
+          <p className="mt-2 text-[15px]">Pasang halaman kosmu di Instagram, WhatsApp, atau Google Maps. Harga, fasilitas, dan jumlah kamar kosong selalu sesuai data. Calon penghuni booking dan membayar DP dari HP.</p>
+          <p className="mt-3 text-[15px]">Saat check-in, data booking dan DP terisi sendiri.</p>
+          <p className="mt-4 border-t border-dashed border-ink/25 pt-3 text-[13px] text-muted">Contoh alamat: domainmu/kos/melati</p>
         </div>
       </section>
 
-      <section id="fitur" className="mx-auto max-w-6xl scroll-mt-6 px-5 pb-16">
-        <h2 className="text-2xl sm:text-3xl">Pekerjaan rutin yang diambil alih</h2>
-        <dl className="mt-6 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-          {more.map(([icon, title, body]) => (
-            <div key={title} className="flex gap-3">
-              <Icon name={icon} className="mt-1 size-5 shrink-0 text-brand" />
-              <div><dt className="font-bold">{title}</dt><dd className="mt-1 text-[15px] text-muted">{body}</dd></div>
-            </div>
+      <section id="fitur" className="scroll-mt-6 pb-16">
+        <div className="mx-auto max-w-6xl px-5">
+          <h2 className="text-2xl sm:text-3xl">Satu bulan di kosmu</h2>
+          <p className="mt-2 max-w-2xl text-[16px] text-muted">Yang biasanya kamu kerjakan sendiri setiap bulan, dan siapa yang mengerjakannya sekarang.</p>
+        </div>
+        <ol className="mx-auto mt-8 flex max-w-6xl snap-x snap-mandatory gap-4 overflow-x-auto px-5 pt-3 pb-6 lg:grid lg:grid-cols-6 lg:overflow-visible">
+          {month.map(([when, day, title, body], i) => (
+            <li key={title} className="cal drop-scroll w-[230px] shrink-0 snap-start lg:w-auto" style={{ "--r": `${i % 2 ? 0.8 : -0.8}deg`, transform: `rotate(${i % 2 ? 0.8 : -0.8}deg)` } as React.CSSProperties}>
+              <p className="text-[12px] font-bold tracking-[0.08em] text-late uppercase">{when}</p>
+              <p className="font-serif text-[44px] leading-none font-semibold text-ink/85">{day}</p>
+              <p className="mt-3 font-bold">{title}</p>
+              <p className="mt-1 text-[14px] text-muted">{body}</p>
+            </li>
           ))}
-        </dl>
+        </ol>
       </section>
 
       <section id="harga" className="scroll-mt-6 border-y border-line bg-sunk py-16">

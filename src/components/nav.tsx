@@ -10,14 +10,14 @@ const isActive = (path: string, href: string) => (href === "/app" ? path === "/a
 export function SideNav({ items }: { items: NavItem[] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Menu utama" className="grid gap-1">
+    <nav aria-label="Menu utama" className="grid gap-0.5">
       {items.map((n) => {
         const on = isActive(path, n.href);
         return (
           <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-            className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition ${on ? "bg-brand-50 text-brand-600 ring-1 ring-brand-100" : "text-muted hover:bg-sunk hover:text-ink"}`}>
+            className="tab">
             <Icon name={n.icon} /> <span className="flex-1">{n.label}</span>
-            {n.badge ? <span className="rounded-full bg-late px-2 text-[12px] leading-5 font-bold text-white">{n.badge}</span> : null}
+            {n.badge ? <span className="mr-2 rounded-full bg-late px-2 text-[12px] leading-5 font-bold text-white">{n.badge}</span> : null}
           </Link>
         );
       })}
@@ -45,18 +45,18 @@ export function BottomNav({ items }: { items: NavItem[] }) {
           </div>
         </div>
       ) : null}
-      <nav aria-label="Menu cepat" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav aria-label="Menu cepat" className="cover fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 pb-[env(safe-area-inset-bottom)] md:hidden">
         {main.map((n) => {
           const on = isActive(path, n.href);
           return (
             <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-              className={`flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${on ? "text-brand" : "text-muted"}`}>
+              className={`flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${on ? "text-gold" : "text-[#d8cfae]/75"}`}>
               <Icon name={n.icon} className="size-[22px]" /> {n.label}
             </Link>
           );
         })}
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu"
-          className={`relative flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${moreOn || open ? "text-brand" : "text-muted"}`}>
+          className={`relative flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${moreOn || open ? "text-gold" : "text-[#d8cfae]/75"}`}>
           {more.some((n) => n.badge) ? <span className="absolute top-2 right-[30%] size-2.5 rounded-full bg-late" aria-label="ada yang perlu dicek" /> : null}
           <Icon name="menu" className="size-[22px]" /> Lainnya
         </button>

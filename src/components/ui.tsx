@@ -16,7 +16,7 @@ export function PageHead({ title, sub, actions }: { title: ReactNode; sub?: Reac
 
 export function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: "hot" | "ok" }) {
   return (
-    <div className="card card-pad">
+    <div className="slip">
       <p className="text-sm text-muted">{label}</p>
       <p className={`money mt-1 text-[clamp(17px,5.2vw,22px)] font-bold sm:text-[26px] ${tone === "hot" ? "text-late" : tone === "ok" ? "text-ok" : ""}`}>{value}</p>
       {note ? <p className="mt-0.5 text-[13px] text-muted">{note}</p> : null}

@@ -49,6 +49,7 @@ export default async function Beranda() {
   const notices = ctx.contracts.filter((c) => c.status === "active" && c.noticeRequest && !c.endDate);
   const vacant = rooms.filter((r) => r.status === "vacant" && !ctx.activeContractOfRoom(r.id)).length;
 
+  const inMonth = cashOf(ym(t)), outMonth = expOf(ym(t));
   return (
     <>
       <div className="hero">
@@ -60,10 +61,18 @@ export default async function Beranda() {
             <p className="money text-[34px] font-extrabold leading-none text-late sm:text-[42px]">{rp(unpaid)}</p>
             <p className="mt-2 text-[15px] text-ink/75">{lateTenants ? `${lateTenants} penghuni lewat jatuh tempo` : "Tidak ada penghuni yang telat bayar"}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/app/tagihan/pengingat" className="btn btn-wa"><Icon name="wa" className="size-4" /> Kirim pengingat</Link>
-            {ctx.can("payment") ? <Link href="/app/bayar" className="btn">Catat pembayaran</Link> : null}
-          </div>
+          {fin ? (
+            <dl className="w-full max-w-sm text-[15px] sm:w-80" aria-label={`Buku kas ${BLN[M - 1]}`}>
+              <p className="mb-1 font-serif text-[17px] font-semibold">Buku kas {BLN[M - 1]}</p>
+              <div className="flex items-baseline gap-2"><dt>Uang masuk</dt><span aria-hidden="true" className="flex-1 border-b-2 border-dotted border-ink/25" /><dd className="money text-lg font-semibold text-brand">{rp(inMonth)}</dd></div>
+              <div className="flex items-baseline gap-2"><dt>Pengeluaran</dt><span aria-hidden="true" className="flex-1 border-b-2 border-dotted border-ink/25" /><dd className="money text-lg font-semibold text-late">{rp(outMonth)}</dd></div>
+              <div className="mt-1 flex items-baseline gap-2 border-t border-ink/60 pt-1"><dt className="font-semibold">Selisih</dt><span className="flex-1" /><dd className={`money border-b-[3px] border-double border-current text-xl font-bold ${inMonth - outMonth < 0 ? "text-late" : "text-ink"}`}>{rp(inMonth - outMonth)}</dd></div>
+            </dl>
+          ) : null}
+        </div>
+        <div className="relative z-10 mt-5 flex flex-wrap gap-2">
+          <Link href="/app/tagihan/pengingat" className="btn btn-wa"><Icon name="wa" className="size-4" /> Kirim pengingat</Link>
+          {ctx.can("payment") ? <Link href="/app/bayar" className="btn">Catat pembayaran</Link> : null}
         </div>
       </div>
 
@@ -90,10 +99,8 @@ export default async function Beranda() {
         </div>
       ) : null}
 
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {fin ? <Stat label={`Uang masuk ${BLN[M - 1]}`} value={rp(cashOf(ym(t)))} note="tanpa potongan deposit" /> : null}
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:max-w-xl">
         <Stat label="Kamar terisi" value={`${occ} / ${rooms.length}`} note={`${Math.round((occ / rooms.length) * 100)}% terisi, ${vacant} siap dihuni`} />
-        {fin ? <Stat label="Pengeluaran bulan ini" value={rp(expOf(ym(t)))} /> : null}
         <Stat label="Perbaikan terbuka" value={String(openTickets.length)} note={openTickets.some((x) => x.urgency === "high") ? "ada yang mendesak" : "tidak ada yang mendesak"} />
       </div>
 

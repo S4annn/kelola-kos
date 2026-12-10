@@ -71,7 +71,7 @@ export function Flash({ data }: { data?: string }) {
   }, [data]);
   if (!msg) return <div role="status" aria-live="polite" className="sr-only" />;
   return (
-    <div role="status" aria-live="polite" className={`fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md rounded-2xl px-4 py-3 text-[15px] font-semibold shadow-[var(--shadow-lift)] md:bottom-6 ${msg.tone === "error" ? "bg-late text-white" : "bg-ink text-white"}`}>
+    <div role="status" aria-live="polite" className={`toast fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md rounded-2xl px-4 py-3 text-[15px] font-semibold shadow-[var(--shadow-lift)] md:bottom-6 ${msg.tone === "error" ? "bg-late text-white" : "bg-ink text-white"}`}>
       {msg.message}
     </div>
   );
