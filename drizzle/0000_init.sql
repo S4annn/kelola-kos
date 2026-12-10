@@ -14,13 +14,69 @@ CREATE TABLE `account` (
 	FOREIGN KEY (`userId`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
+CREATE TABLE `activity` (
+	`id` text PRIMARY KEY NOT NULL,
+	`property_id` text NOT NULL,
+	`actor_id` text,
+	`actor_name` text DEFAULT '' NOT NULL,
+	`role` text NOT NULL,
+	`action` text NOT NULL,
+	`summary` text NOT NULL,
+	`entity` text,
+	`entity_id` text,
+	`amount` integer,
+	`at` text NOT NULL,
+	FOREIGN KEY (`property_id`) REFERENCES `property`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE INDEX `activity_prop_idx` ON `activity` (`property_id`,`at`);--> statement-breakpoint
+CREATE TABLE `alert` (
+	`id` text PRIMARY KEY NOT NULL,
+	`property_id` text NOT NULL,
+	`key` text NOT NULL,
+	`kind` text NOT NULL,
+	`severity` text NOT NULL,
+	`title` text NOT NULL,
+	`detail` text DEFAULT '' NOT NULL,
+	`href` text,
+	`amount` integer,
+	`created_at` text NOT NULL,
+	`reviewed_at` text,
+	`reviewed_by` text,
+	`emailed_at` text,
+	FOREIGN KEY (`property_id`) REFERENCES `property`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `alert_key_uq` ON `alert` (`property_id`,`key`);--> statement-breakpoint
+CREATE TABLE `booking` (
+	`id` text PRIMARY KEY NOT NULL,
+	`property_id` text NOT NULL,
+	`type_id` text,
+	`name` text NOT NULL,
+	`phone` text NOT NULL,
+	`email` text DEFAULT '' NOT NULL,
+	`move_in` text NOT NULL,
+	`months` integer DEFAULT 1 NOT NULL,
+	`note` text DEFAULT '' NOT NULL,
+	`status` text DEFAULT 'new' NOT NULL,
+	`dp_amount` integer DEFAULT 0 NOT NULL,
+	`dp_paid` integer DEFAULT 0 NOT NULL,
+	`dp_ref` text,
+	`token` text NOT NULL,
+	`tenant_id` text,
+	`created_at` text NOT NULL,
+	FOREIGN KEY (`property_id`) REFERENCES `property`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `booking_token_unique` ON `booking` (`token`);--> statement-breakpoint
+CREATE INDEX `booking_prop_idx` ON `booking` (`property_id`);--> statement-breakpoint
 CREATE TABLE `contract` (
 	`id` text PRIMARY KEY NOT NULL,
 	`property_id` text NOT NULL,
 	`tenant_id` text NOT NULL,
 	`room_id` text NOT NULL,
 	`start` text NOT NULL,
-	`period` text NOT NULL,
+	`months` integer DEFAULT 1 NOT NULL,
 	`price` integer NOT NULL,
 	`deposit` integer DEFAULT 0 NOT NULL,
 	`due_day` integer NOT NULL,
@@ -29,6 +85,7 @@ CREATE TABLE `contract` (
 	`end_date` text,
 	`notice_date` text,
 	`checkout` text,
+	`notice_request` text,
 	`created_at` text NOT NULL,
 	FOREIGN KEY (`property_id`) REFERENCES `property`(`id`) ON UPDATE no action ON DELETE cascade,
 	FOREIGN KEY (`tenant_id`) REFERENCES `tenant`(`id`) ON UPDATE no action ON DELETE cascade,
@@ -51,14 +108,31 @@ CREATE TABLE `expense` (
 CREATE INDEX `expense_prop_idx` ON `expense` (`property_id`,`date`);--> statement-breakpoint
 CREATE TABLE `gateway_order` (
 	`order_id` text PRIMARY KEY NOT NULL,
-	`invoice_id` text NOT NULL,
-	`property_id` text NOT NULL,
+	`kind` text DEFAULT 'invoice' NOT NULL,
+	`invoice_id` text,
+	`booking_id` text,
+	`user_id` text,
+	`plan_tier` text,
+	`plan_months` integer,
+	`property_id` text,
 	`amount` integer NOT NULL,
 	`fee` integer DEFAULT 0 NOT NULL,
 	`status` text DEFAULT 'pending' NOT NULL,
 	`redirect_url` text,
 	`created_at` text NOT NULL,
 	`updated_at` text,
+	FOREIGN KEY (`property_id`) REFERENCES `property`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE TABLE `handover` (
+	`id` text PRIMARY KEY NOT NULL,
+	`property_id` text NOT NULL,
+	`staff_user_id` text NOT NULL,
+	`amount` integer NOT NULL,
+	`payment_ids` text NOT NULL,
+	`received_by` text NOT NULL,
+	`note` text DEFAULT '' NOT NULL,
+	`created_at` text NOT NULL,
 	FOREIGN KEY (`property_id`) REFERENCES `property`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
@@ -84,6 +158,20 @@ CREATE TABLE `invoice` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `invoice_pay_token_unique` ON `invoice` (`pay_token`);--> statement-breakpoint
 CREATE INDEX `invoice_prop_idx` ON `invoice` (`property_id`,`due`);--> statement-breakpoint
+CREATE TABLE `member` (
+	`id` text PRIMARY KEY NOT NULL,
+	`property_id` text NOT NULL,
+	`email` text NOT NULL,
+	`name` text DEFAULT '' NOT NULL,
+	`user_id` text,
+	`perms` text NOT NULL,
+	`active` integer DEFAULT true NOT NULL,
+	`created_at` text NOT NULL,
+	FOREIGN KEY (`property_id`) REFERENCES `property`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE set null
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `member_uq` ON `member` (`property_id`,`email`);--> statement-breakpoint
 CREATE TABLE `meter` (
 	`id` text PRIMARY KEY NOT NULL,
 	`property_id` text NOT NULL,
@@ -115,6 +203,10 @@ CREATE TABLE `owner_settings` (
 	`midtrans_client_key` text,
 	`midtrans_production` integer DEFAULT false NOT NULL,
 	`midtrans_fee_to_tenant` integer DEFAULT false NOT NULL,
+	`plan` text DEFAULT 'gratis' NOT NULL,
+	`plan_until` text,
+	`trial_until` text,
+	`digest_email` integer DEFAULT true NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
@@ -133,6 +225,8 @@ CREATE TABLE `payment` (
 	`gateway_ref` text,
 	`gateway_fee` integer DEFAULT 0 NOT NULL,
 	`receipt_code` text NOT NULL,
+	`recorded_by` text,
+	`handover_id` text,
 	`created_at` text NOT NULL,
 	FOREIGN KEY (`property_id`) REFERENCES `property`(`id`) ON UPDATE no action ON DELETE cascade
 );
@@ -158,11 +252,16 @@ CREATE TABLE `property` (
 	`water_rate` integer DEFAULT 0 NOT NULL,
 	`notice_rule` integer DEFAULT true NOT NULL,
 	`rules` text DEFAULT '' NOT NULL,
+	`slug` text,
+	`is_public` integer DEFAULT false NOT NULL,
+	`description` text DEFAULT '' NOT NULL,
+	`dp_amount` integer DEFAULT 0 NOT NULL,
 	`demo` integer DEFAULT false NOT NULL,
 	`created_at` text NOT NULL,
 	FOREIGN KEY (`owner_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
+CREATE UNIQUE INDEX `property_slug_unique` ON `property` (`slug`);--> statement-breakpoint
 CREATE INDEX `property_owner_idx` ON `property` (`owner_id`);--> statement-breakpoint
 CREATE TABLE `room_type` (
 	`id` text PRIMARY KEY NOT NULL,
@@ -185,6 +284,7 @@ CREATE TABLE `room` (
 	`floor` integer DEFAULT 1 NOT NULL,
 	`status` text DEFAULT 'vacant' NOT NULL,
 	`price_override` integer DEFAULT 0 NOT NULL,
+	`status_since` text,
 	FOREIGN KEY (`property_id`) REFERENCES `property`(`id`) ON UPDATE no action ON DELETE cascade,
 	FOREIGN KEY (`type_id`) REFERENCES `room_type`(`id`) ON UPDATE no action ON DELETE set null
 );
@@ -209,10 +309,12 @@ CREATE TABLE `tenant` (
 	`em_name` text DEFAULT '' NOT NULL,
 	`em_phone` text DEFAULT '' NOT NULL,
 	`notes` text DEFAULT '' NOT NULL,
+	`portal_token` text NOT NULL,
 	`created_at` text NOT NULL,
 	FOREIGN KEY (`property_id`) REFERENCES `property`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
+CREATE UNIQUE INDEX `tenant_portal_token_unique` ON `tenant` (`portal_token`);--> statement-breakpoint
 CREATE INDEX `tenant_prop_idx` ON `tenant` (`property_id`);--> statement-breakpoint
 CREATE TABLE `ticket` (
 	`id` text PRIMARY KEY NOT NULL,
@@ -224,6 +326,8 @@ CREATE TABLE `ticket` (
 	`status` text DEFAULT 'new' NOT NULL,
 	`cost` integer DEFAULT 0 NOT NULL,
 	`expense_id` text,
+	`source` text DEFAULT 'owner' NOT NULL,
+	`tenant_id` text,
 	`log` text NOT NULL,
 	`created_at` text NOT NULL,
 	`done_at` text,

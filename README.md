@@ -58,6 +58,7 @@ Uji logika tagihan: `npm test`.
 
 3. **Vercel**
    Import repo ini, lalu isi Environment Variables sesuai `.env.example`: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET`, `APP_URL`, dan untuk langganan serta email: `PLATFORM_MIDTRANS_SERVER_KEY`, `PLATFORM_MIDTRANS_PRODUCTION`, `RESEND_API_KEY`, `EMAIL_FROM`. Jangan isi `ENABLE_DEV_LOGIN`.
+   Tabel database dibuat dan diperbarui otomatis saat build (`scripts/migrate.mjs`). Setelah mengubah `src/db/schema.ts`, jalankan `npm run db:generate` dan commit folder `drizzle/`.
 
    Cron di `vercel.json` berjalan setiap hari pukul 00.05 WIB (17.05 UTC) untuk membuat tagihan, menghitung denda, menjalankan pemeriksaan harian, dan mengirim email ringkasan. Tagihan juga diperiksa setiap kali pemilik membuka dasbor.
 
