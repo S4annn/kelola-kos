@@ -1,76 +1,71 @@
 @import "tailwindcss";
-@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/instrument-sans";
 
 /*
-  VOICE: tenang dan teliti, seperti juragan yang mencatat sendiri buku kasnya
-  IDEA: buku kas. Halaman bergaris biru dengan margin merah ganda, angka ditulis
-        dengan huruf serif, status tagihan berupa cap karet (LUNAS, TELAT).
-        Kamar adalah kartu indeks berlubang seperti kartu di papan kunci.
-  COLOUR: kertas krem, tinta biru sebagai aksi utama, merah cap untuk telat dan
-          pengeluaran (konvensi pembukuan), hijau tua untuk lunas, emas sampul
-          buku untuk aksen di atas biru tua.
-  TYPE: Fraunces untuk judul dan angka (rasa tulisan pembukuan), Instrument Sans
-        untuk teks dan formulir supaya tetap mudah dibaca di HP.
-  DEPTH: lembaran kertas bertumpuk: tepi tipis, bayangan pendek ke bawah,
-         sudut kecil (bukan pil).
+  VOICE: hangat dan tenang, seperti juragan yang melihat kosnya dari seberang jalan di sore hari
+  IDEA: gedung kos yang hidup. Setiap kamar adalah jendela: menyala kuning bila terisi,
+        gelap bila kosong, berdenyut merah bila telat bayar. Ide ini dipakai di landing,
+        beranda, denah kamar, dan halaman kos publik, sehingga semua halaman satu bahasa.
+  COLOUR: hijau zamrud satu-satunya warna aksi; kuning lampu hanya untuk kamar terisi dan
+          cahaya; merah hanya untuk telat. Latar krem hangat dengan pendaran cahaya lembut.
+  TYPE: Bricolage Grotesque untuk judul dan angka (berkarakter, sedikit lebar),
+        Instrument Sans untuk teks dan formulir.
+  DEPTH: kartu putih melayang dengan bayangan berlapis bernada hijau, sudut membulat sedang,
+         ilustrasi isometrik untuk kesan tiga dimensi.
+  MOTION: lampu menyala saat halaman dibuka, jendela telat berdenyut, chip pembayaran
+          melayang, bagian halaman muncul saat digulir. Semua mati bila "kurangi gerakan".
 */
 
 @theme {
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces Variable", ui-serif, Georgia, serif;
-  --radius-md: 5px;
-  --radius-lg: 6px;
-  --radius-xl: 7px;
-  --radius-2xl: 9px;
-  --radius-3xl: 11px;
-  --color-bg: #f3ecdc;
-  --color-surface: #fffcf3;
-  --color-sunk: #ece3cd;
-  --color-ink: #19213a;
-  --color-muted: #5c5848;
-  --color-line: #d9cdb1;
-  --color-rule: #c8d5ea;
-  --color-margin: #d0473f;
-  --color-gold: #ecc66a;
-  --color-brand: #1f3f8f;
-  --color-brand-600: #16317a;
-  --color-brand-50: #e5ebf7;
-  --color-brand-100: #c9d5ef;
-  --color-ok: #2b6a39;
-  --color-ok-50: #e1ecd8;
-  --color-late: #b3302a;
-  --color-late-50: #f7e0d9;
-  --color-warn: #865700;
-  --color-warn-50: #f4e7c6;
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 1px 0 #cfc2a3, 0 10px 18px -14px rgb(58 44 16 / 0.45);
-  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 2px 0 #cfc2a3, 0 18px 30px -16px rgb(58 44 16 / 0.5);
+  --font-display: "Bricolage Grotesque Variable", "Instrument Sans Variable", ui-sans-serif, sans-serif;
+  --color-bg: #faf5ea;
+  --color-surface: #fffdf8;
+  --color-sunk: #f3ecdd;
+  --color-ink: #13261f;
+  --color-muted: #5b6862;
+  --color-line: #e6dcc8;
+  --color-brand: #0e6b57;
+  --color-brand-600: #0a5546;
+  --color-brand-700: #083f35;
+  --color-brand-50: #e4f3ec;
+  --color-brand-100: #c3e4d6;
+  --color-lamp: #f5b941;
+  --color-lamp-soft: #ffe7a6;
+  --color-ok: #17784f;
+  --color-ok-50: #e2f3e9;
+  --color-late: #cf3f35;
+  --color-late-50: #fce6e2;
+  --color-warn: #9a6100;
+  --color-warn-50: #fbefd2;
+  --color-glass: #2d4152;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 1px 2px rgb(19 38 31 / 0.06), 0 10px 30px -14px rgb(14 107 87 / 0.25);
+  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 2px 6px rgb(19 38 31 / 0.08), 0 24px 48px -20px rgb(14 107 87 / 0.38);
 }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   body {
-    @apply bg-bg text-ink antialiased;
-    font-feature-settings: "tnum" 0;
-    /* Meja kayu jati di bawah lampu meja: serat kayu memanjang, cahaya hangat dari kanan atas, tepi lebih gelap. */
-    background-color: #b8956a;
+    @apply text-ink antialiased;
+    background-color: var(--color-bg);
     background-image:
-      radial-gradient(1100px 700px at 88% -8%, rgb(255 236 196 / 0.55), transparent 62%),
-      radial-gradient(900px 600px at 0% 110%, rgb(52 30 10 / 0.35), transparent 70%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='160'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .09' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .08 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      radial-gradient(900px 600px at 92% -10%, rgb(255 210 110 / 0.38), transparent 65%),
+      radial-gradient(800px 600px at -10% 105%, rgb(14 107 87 / 0.13), transparent 65%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-attachment: fixed;
   }
   a, button, summary, select, label[for], input[type="checkbox"], input[type="radio"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; opacity: 0.55; }
-  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
-  h1 { @apply font-serif text-[28px] sm:text-[36px] font-semibold leading-[1.1] tracking-[-0.01em]; text-wrap: balance; font-variation-settings: "opsz" 72, "SOFT" 30; }
-  h2 { @apply font-serif text-[20px] font-semibold leading-snug; font-variation-settings: "opsz" 36, "SOFT" 30; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 8px; }
+  h1, h2, h3 { font-family: var(--font-display); font-variation-settings: "opsz" 96; }
+  h1 { @apply text-[28px] leading-[1.08] font-bold tracking-[-0.025em] sm:text-[36px]; text-wrap: balance; }
+  h2 { @apply text-[20px] leading-snug font-bold tracking-[-0.015em]; }
   input, select, textarea {
-    @apply w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-base text-ink shadow-[inset_0_1px_2px_rgb(58_44_16/0.06)];
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base text-ink shadow-[inset_0_1px_2px_rgb(19_38_31/0.05)] transition;
     min-height: 46px;
   }
-  input:hover, select:hover, textarea:hover { border-color: #bfae86; }
+  input:hover, select:hover, textarea:hover { border-color: #cdbf9f; }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 4px var(--color-brand-100); }
   input[type="checkbox"] { width: 22px; height: 22px; min-height: 22px; padding: 0; accent-color: var(--color-brand); box-shadow: none; flex: none; }
   textarea { min-height: 96px; }
@@ -78,154 +73,119 @@
 }
 
 @layer components {
-  .card { @apply rounded-lg border border-line bg-surface; box-shadow: var(--shadow-card); }
-
-  /* Lembar kertas di atas meja: tempat seluruh isi halaman. Bayangan ganda = dua lembar bertumpuk. */
-  .sheet {
-    @apply relative rounded-lg;
-    background-color: var(--color-bg);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 0 0 1px rgb(90 64 28 / 0.18), 5px 6px 0 -1px #efe6d1, 5px 6px 0 0 rgb(90 64 28 / 0.2), 0 30px 50px -24px rgb(40 22 6 / 0.55);
-  }
-
-  /* Sampul buku kas: kain biru tua dengan tulisan emas. */
-  .cover {
-    background-color: #1b2a4e;
-    background-image: linear-gradient(90deg, rgb(255 255 255 / 0.05), transparent 18%, transparent 82%, rgb(0 0 0 / 0.25)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    box-shadow: inset -6px 0 10px -6px rgb(0 0 0 / 0.5), 0 24px 40px -22px rgb(20 12 4 / 0.7);
-  }
-  .tab { @apply relative flex min-h-11 items-center gap-3 rounded-l-md px-3 text-[15px] font-semibold text-[#d8cfae] transition; }
-  .tab:hover { @apply bg-white/8 text-white; }
-  .tab[aria-current="page"] { @apply text-ink; background: var(--color-bg); box-shadow: -3px 2px 0 rgb(0 0 0 / 0.22); }
-  .tab[aria-current="page"] svg { @apply text-brand; }
-
-  /* Slip nota: tepi atas bergerigi seperti disobek dari buku nota. */
-  .slip {
-    @apply relative border-x border-b border-line bg-surface px-4 pt-5 pb-4 sm:px-5;
-    -webkit-mask: radial-gradient(circle 5px at 8px 0, transparent 98%, #000) -8px 0 / 16px 100% repeat-x;
-    mask: radial-gradient(circle 5px at 8px 0, transparent 98%, #000) -8px 0 / 16px 100% repeat-x;
-    filter: drop-shadow(0 8px 10px rgb(58 44 16 / 0.18));
-  }
-
-  /* Lembar kalender sobek untuk alur satu bulan di landing. */
-  .cal { @apply relative rounded-md border border-line bg-surface p-4 pt-7; box-shadow: var(--shadow-card); }
-  .cal::before { content: ""; position: absolute; inset: 9px 18px auto; height: 7px; background: radial-gradient(circle 3.5px, #3a2c14 60%, transparent 65%) 0 0 / 22px 7px repeat-x; opacity: .55; }
-
-  /* Kertas tempel dengan selotip, untuk pengumuman. */
-  .pinned { @apply relative rounded-sm bg-[#fff6c9] p-5 pt-7; transform: rotate(1.2deg); box-shadow: 0 14px 22px -14px rgb(58 44 16 / 0.55); }
-  .pinned::before { content: ""; position: absolute; left: 50%; top: -11px; width: 96px; height: 24px; margin-left: -48px; transform: rotate(-3deg); background: rgb(236 226 196 / 0.8); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+  .card { @apply rounded-2xl border border-line/80 bg-surface; box-shadow: var(--shadow-card); }
   .card-pad { @apply p-4 sm:p-5; }
+  .panel { @apply rounded-3xl border border-white/70 bg-white/65 backdrop-blur-xl; box-shadow: var(--shadow-card); }
 
-  /* Halaman buku kas: garis biru tiap 30px dan margin merah ganda di kiri. */
+  /* Panel utama beranda: senja hangat di depan gedung kos. */
   .hero {
-    @apply relative overflow-hidden rounded-lg border border-line p-5 pl-12 sm:p-7 sm:pl-16;
-    background-color: var(--color-surface);
-    background-image:
-      linear-gradient(90deg, transparent 30px, var(--color-margin) 30px 31px, transparent 31px 34px, var(--color-margin) 34px 35px, transparent 35px),
-      repeating-linear-gradient(180deg, transparent 0 29px, var(--color-rule) 29px 30px);
-    box-shadow: var(--shadow-card), 4px 4px 0 -1px var(--color-surface), 4px 4px 0 0 var(--color-line);
-  }
-  @media (min-width: 640px) {
-    .hero { background-image:
-      linear-gradient(90deg, transparent 40px, var(--color-margin) 40px 41px, transparent 41px 44px, var(--color-margin) 44px 45px, transparent 45px),
-      repeating-linear-gradient(180deg, transparent 0 29px, var(--color-rule) 29px 30px); }
+    @apply relative overflow-hidden rounded-3xl border border-white/80 p-5 sm:p-7;
+    background:
+      radial-gradient(420px 300px at 88% 18%, rgb(255 205 100 / 0.45), transparent 70%),
+      radial-gradient(500px 360px at 10% 120%, rgb(14 107 87 / 0.16), transparent 70%),
+      linear-gradient(160deg, #fffaf0 0%, #f4efe0 60%, #eaf2ea 100%);
+    box-shadow: var(--shadow-lift);
   }
 
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#c7b893] bg-surface px-4 text-[15px] font-semibold whitespace-nowrap text-ink transition;
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 2px 0 #c7b893;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 text-[15px] font-semibold whitespace-nowrap text-ink transition duration-200;
+    box-shadow: 0 1px 2px rgb(19 38 31 / 0.06);
   }
-  .btn:hover { @apply bg-[#f8f1df]; }
-  .btn:active { transform: translateY(2px); box-shadow: 0 0 0 #c7b893; }
-  .btn-primary { @apply border-brand-600 bg-brand text-white; box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 2px 0 #0f2459; }
-  .btn-primary:hover { @apply bg-brand-600; }
-  .btn-primary:active { box-shadow: 0 0 0 #0f2459; }
-  .btn-wa { @apply border-[#1f5a2c] bg-ok text-white; box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 2px 0 #18471f; }
-  .btn-wa:hover { @apply bg-[#235a30]; }
-  .btn-danger { @apply border-late/50 text-late; box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 2px 0 rgb(179 48 42 / 0.45); }
+  .btn:hover { @apply -translate-y-px border-[#d6c9ab]; box-shadow: 0 6px 16px -8px rgb(19 38 31 / 0.25); }
+  .btn:active { @apply translate-y-0; }
+  .btn-primary { @apply border-brand-600 text-white; background: linear-gradient(180deg, #13806a, var(--color-brand) 55%, var(--color-brand-600)); box-shadow: 0 1px 0 rgb(255 255 255 / 0.2) inset, 0 8px 18px -8px rgb(14 107 87 / 0.65); }
+  .btn-primary:hover { @apply border-brand-700; box-shadow: 0 1px 0 rgb(255 255 255 / 0.2) inset, 0 12px 24px -10px rgb(14 107 87 / 0.75); }
+  .btn-wa { @apply border-[#14804a] text-white; background: linear-gradient(180deg, #23a35f, #18874c); box-shadow: 0 8px 18px -8px rgb(24 135 76 / 0.6); }
+  .btn-danger { @apply border-late/40 text-late; }
   .btn-danger:hover { @apply bg-late-50; }
   .btn-sm { @apply min-h-10 px-3 text-sm; }
 
-  /* Cap karet: bingkai ganda, huruf kapital, sedikit miring, tinta menembus kertas. */
-  .badge {
-    @apply inline-flex items-center gap-1 rounded-[3px] border-[1.5px] border-current px-1.5 py-px text-[11.5px] font-bold uppercase whitespace-nowrap;
-    letter-spacing: 0.06em; transform: rotate(-2deg); outline: 1px solid currentColor; outline-offset: 1.5px; mix-blend-mode: multiply; opacity: 0.92;
-  }
-  .badge-ok { @apply text-ok; }
-  .badge-late { @apply text-late; }
-  .badge-warn { @apply text-warn; }
-  .badge-mute { @apply text-muted; outline-color: transparent; transform: none; }
+  .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold whitespace-nowrap; }
+  .badge::before { content: ""; @apply size-1.5 rounded-full bg-current; }
+  .badge-ok { @apply bg-ok-50 text-ok; }
+  .badge-late { @apply bg-late-50 text-late; }
+  .badge-warn { @apply bg-warn-50 text-warn; }
+  .badge-mute { @apply bg-sunk text-muted; }
 
-  /* Cap besar di kuitansi: tanda uang sudah diterima, atau dibatalkan. */
-  .stamp {
-    @apply pointer-events-none absolute grid place-items-center rounded-md border-[3px] border-current px-3 py-1 text-center font-bold uppercase select-none;
-    letter-spacing: 0.12em; line-height: 1.1; transform: rotate(-11deg); outline: 1.5px solid currentColor; outline-offset: 3px; mix-blend-mode: multiply; opacity: 0.8;
-  }
-  .stamp small { @apply block text-[11px] font-semibold tracking-[0.08em]; }
+  /* Tanda di kuitansi: segel bulat hijau "diterima" atau merah "batal". */
+  .stamp { @apply pointer-events-none absolute grid size-[92px] place-items-center rounded-full border-2 border-current text-center font-bold uppercase select-none; font-family: var(--font-display); letter-spacing: 0.08em; line-height: 1.05; background: color-mix(in oklab, currentColor 9%, white); box-shadow: 0 0 0 5px color-mix(in oklab, currentColor 10%, transparent); }
+  .stamp small { @apply block text-[9.5px] font-semibold tracking-[0.06em]; }
+
   .label { @apply grid gap-1.5 text-sm font-semibold; }
   .hint { @apply text-[13px] font-normal text-muted; }
-  .row-link { @apply flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition hover:bg-[#f8f1df] sm:px-5; }
+  .row-link { @apply flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition hover:bg-brand-50/50 sm:px-5; }
   .divide { @apply divide-y divide-line; }
-  .money { @apply font-serif; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; font-variation-settings: "opsz" 24; }
+  .money { font-family: var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -0.01em; }
   .link { @apply font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand; }
-  .fieldset { @apply grid gap-4 rounded-lg border border-line bg-sunk/50 p-4; }
-  .legend { @apply px-1 font-serif text-[15px] font-semibold; }
+  .fieldset { @apply grid gap-4 rounded-2xl border border-line bg-sunk/50 p-4; }
+  .legend { @apply px-1 text-[15px] font-bold; font-family: var(--font-display); }
 
-  /* Kartu kamar: kartu indeks berlubang, seperti kartu di papan kunci pos penjaga. */
-  .door {
-    @apply relative flex aspect-[4/5] flex-col justify-between rounded-md border p-3 pt-6 text-left transition;
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 8px 14px -10px rgb(58 44 16 / 0.5);
+  /* Kartu kamar = jendela kamar dari gedung kos: kaca di atas, nomor di bawah. */
+  .door { @apply relative flex aspect-[4/5] flex-col justify-end gap-0.5 overflow-hidden rounded-2xl border border-line/80 bg-surface p-3 pt-[calc(62%+8px)] text-left transition duration-200; box-shadow: var(--shadow-card); }
+  .door > :first-child { font-family: var(--font-display); @apply text-[22px] leading-none font-bold sm:text-[26px]; }
+  .door::before {
+    content: ""; position: absolute; inset: 10px 10px auto; aspect-ratio: 16 / 10; border-radius: 10px;
+    border: 3px solid #e9e0cc;
+    background:
+      linear-gradient(90deg, transparent calc(50% - 1.5px), #e9e0cc calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+      linear-gradient(transparent calc(50% - 1.5px), #e9e0cc calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+      var(--glass);
+    box-shadow: var(--glow, none);
   }
-  .door::before { content: ""; position: absolute; left: 50%; top: 8px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--color-bg); box-shadow: inset 0 1px 2px rgb(58 44 16 / 0.45); }
-  .door > :first-child { @apply font-serif; font-variation-settings: "opsz" 48; }
-  .door:hover { transform: translateY(-3px) rotate(-0.6deg); box-shadow: var(--shadow-lift); }
-  .door-isi { @apply border-[#9fb0d6] bg-surface text-brand; background-image: repeating-linear-gradient(180deg, transparent 0 17px, var(--color-rule) 17px 18px); }
-  .door-telat { @apply border-late/60 bg-late-50 text-late; }
-  .door-kosong { @apply border-dashed border-[#b9a983] bg-transparent text-ink; box-shadow: none; }
-  .door-servis { @apply border-[#c9a24a] text-warn; background: repeating-linear-gradient(135deg, #fbf1d6 0 8px, #f2e0ae 8px 10px); }
-  .door-off { @apply border-dotted border-line bg-sunk text-muted; box-shadow: none; }
+  .door:hover { @apply -translate-y-1; box-shadow: var(--shadow-lift); }
+  .door-isi { --glass: radial-gradient(circle at 50% 70%, #fff3c4, #f7c450 55%, #e9a22a); --glow: 0 0 22px rgb(245 185 65 / 0.55); }
+  .door-isi > :first-child { @apply text-ink; }
+  .door-telat { --glass: radial-gradient(circle at 50% 70%, #ffd6cc, #f0675a 55%, #cf3f35); --glow: 0 0 22px rgb(207 63 53 / 0.5); @apply border-late/30 text-late; }
+  .door-kosong { --glass: linear-gradient(160deg, #50677b, var(--color-glass) 60%, #22323f); @apply text-ink; }
+  .door-servis { --glass: repeating-linear-gradient(135deg, #f6d98a 0 7px, #e9bd52 7px 12px); @apply text-warn; }
+  .door-off { --glass: #d8d2c4; @apply bg-sunk text-muted; box-shadow: none; }
+
+  .swatch { @apply inline-block size-4 rounded-[5px] border border-black/5; background: var(--glass); box-shadow: var(--glow, none); }
+  .nav-item { @apply relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-muted transition; }
+  .nav-item:hover { @apply bg-white/80 text-ink; }
+  .nav-item[aria-current="page"] { @apply bg-brand text-white; box-shadow: 0 8px 18px -10px rgb(14 107 87 / 0.8); }
+  .nav-item[aria-current="page"]::after { content: ""; @apply absolute right-3 size-2 rounded-full bg-lamp; box-shadow: 0 0 10px var(--color-lamp); }
+
+  .chip { @apply inline-flex items-center gap-2 rounded-2xl border border-white/80 bg-white/90 px-3 py-2 text-[13px] leading-tight backdrop-blur; box-shadow: var(--shadow-lift); }
 }
 
-/* ===== Gerak: setiap animasi meniru benda di meja, dan semuanya mati bila pengguna memilih kurangi gerakan. ===== */
-@keyframes stamp-in { 0% { transform: scale(1.9) rotate(-14deg); opacity: 0; } 55% { transform: scale(0.94) rotate(-1deg); opacity: 1; } 100% { transform: scale(1) rotate(var(--rot, -2deg)); opacity: var(--op, 0.92); } }
-@keyframes stamp-big { 0% { transform: scale(2.4) rotate(-24deg); opacity: 0; filter: blur(2px); } 60% { transform: scale(0.95) rotate(-10deg); opacity: 0.9; filter: blur(0); } 100% { transform: scale(1) rotate(-11deg); opacity: 0.8; } }
-@keyframes thud { 0%, 100% { transform: none; } 40% { transform: translateY(2px); } }
-@keyframes swing { 0% { transform: rotate(0); } 25% { transform: rotate(3.2deg); } 55% { transform: rotate(-2deg); } 80% { transform: rotate(0.8deg); } 100% { transform: rotate(0); } }
-@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes print-out { from { clip-path: inset(0 0 100% 0); transform: translateY(-10px); } to { clip-path: inset(0); transform: none; } }
-@keyframes drop-in { from { opacity: 0; transform: translateY(-26px) rotate(var(--r, 0deg)) scale(1.04); } to { opacity: 1; transform: rotate(var(--r, 0deg)); } }
-@keyframes fade-out { to { opacity: 0; visibility: hidden; } }
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ink-ok { to { background-color: var(--color-surface); color: var(--color-brand); border-color: #9fb0d6; } }
+/* ===== Gerak ===== */
+@keyframes lamp-on { 0% { filter: brightness(0.35) saturate(0.4); } 60% { filter: brightness(1.15); } 100% { filter: none; } }
+@keyframes late-pulse { 0%, 100% { box-shadow: 0 0 10px rgb(207 63 53 / 0.35); } 50% { box-shadow: 0 0 26px rgb(207 63 53 / 0.75); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(0.6); } 70% { transform: scale(1.06); } 100% { opacity: 1; transform: none; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes drift { from { transform: translateX(-30px); } to { transform: translateX(30px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes win-on { from { fill-opacity: 0.15; } to { fill-opacity: 1; } }
+@keyframes win-late { 0%, 100% { fill: #cf3f35; } 50% { fill: #ff8a7a; } }
+/* Demo pembayaran di gedung landing, berulang tiap 9 detik. */
+@keyframes demo-window { 0%, 34% { fill: #cf3f35; } 38%, 100% { fill: #f7c450; } }
+@keyframes demo-chip { 0%, 30% { opacity: 0; transform: translateY(12px) scale(0.95); } 36%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes demo-late { 0%, 30% { opacity: 1; } 36%, 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  .badge:not(.badge-mute) { animation: stamp-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.15s both; }
-  .stamp { animation: stamp-big 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.35s both; }
-  .card:has(> .stamp) { animation: thud 0.25s ease-out 0.6s; }
-  .door { transform-origin: 50% 14px; }
-  .door:hover { animation: swing 0.8s ease-out; transform: none; }
-  main > * { animation: page-in 0.4s ease-out both; }
-  main > *:nth-child(2) { animation-delay: 40ms; } main > *:nth-child(3) { animation-delay: 80ms; } main > *:nth-child(n+4) { animation-delay: 120ms; }
-  .toast { animation: print-out 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-  .drop { animation: drop-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; animation-delay: var(--d, 0s); }
+  .door-isi::before { animation: lamp-on 0.9s ease-out both; }
+  .door-telat::before { animation: late-pulse 2.4s ease-in-out infinite; }
+  main > * { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  main > *:nth-child(2) { animation-delay: 50ms; } main > *:nth-child(3) { animation-delay: 100ms; } main > *:nth-child(n+4) { animation-delay: 150ms; }
+  .toast { animation: toast-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .stamp { animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.3s both; }
+  .bob { animation: bob 5s ease-in-out infinite; }
+  .bob-2 { animation: bob 6s ease-in-out 1.2s infinite; }
+  .cloud { animation: drift 14s ease-in-out infinite alternate; }
+  .win { animation: win-on 0.6s ease-out both; animation-delay: var(--d, 0s); }
+  .win-late { animation: win-late 2.2s ease-in-out infinite; }
+  .demo-window { animation: demo-window 9s linear infinite; }
+  .demo-chip { animation: demo-chip 9s ease-out infinite; }
+  .demo-late-chip { animation: demo-late 9s linear infinite; }
   @supports (animation-timeline: view()) {
-    .drop-scroll { animation: drop-in linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
   }
-  /* Demo hero: tagihan telat lalu dicap LUNAS, kamar 103 berubah jadi terisi. */
-  .demo-late { animation: fade-out 0.2s 2.1s both; }
-  .demo-paid { animation: fade-in 0.2s 2.1s both; }
-  .demo-stamp { animation: stamp-big 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) 1.8s both; }
-  .demo-door { animation: ink-ok 0.4s 2.1s both; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .demo-late { display: none; }
-  .demo-door { background-color: var(--color-surface); color: var(--color-brand); border-color: #9fb0d6; }
 }
 
 @media print {
   body { background: #fff !important; }
   .no-print { display: none !important; }
-  .card, .sheet { box-shadow: none !important; }
-  body, .sheet { background: #fff !important; }
-  .badge { mix-blend-mode: normal; }
+  .card, .hero { box-shadow: none !important; }
 }

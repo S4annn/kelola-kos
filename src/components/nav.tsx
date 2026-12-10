@@ -15,9 +15,9 @@ export function SideNav({ items }: { items: NavItem[] }) {
         const on = isActive(path, n.href);
         return (
           <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-            className="tab">
+            className="nav-item">
             <Icon name={n.icon} /> <span className="flex-1">{n.label}</span>
-            {n.badge ? <span className="mr-2 rounded-full bg-late px-2 text-[12px] leading-5 font-bold text-white">{n.badge}</span> : null}
+            {n.badge ? <span className="mr-4 rounded-full bg-late px-2 text-[12px] leading-5 font-bold text-white">{n.badge}</span> : null}
           </Link>
         );
       })}
@@ -34,7 +34,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
     <>
       {open ? (
         <div className="fixed inset-0 z-40 bg-ink/30 md:hidden" onClick={() => setOpen(false)}>
-          <div className="card absolute inset-x-3 bottom-[76px] grid gap-1 p-2" onClick={(e) => e.stopPropagation()} role="menu">
+          <div className="card absolute inset-x-3 bottom-[84px] grid gap-1 p-2" onClick={(e) => e.stopPropagation()} role="menu">
             {more.map((n) => (
               <Link key={n.href} href={n.href} role="menuitem" onClick={() => setOpen(false)} aria-current={isActive(path, n.href) ? "page" : undefined}
                 className={`flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold ${isActive(path, n.href) ? "bg-brand-50 text-brand-600" : "hover:bg-sunk"}`}>
@@ -45,18 +45,18 @@ export function BottomNav({ items }: { items: NavItem[] }) {
           </div>
         </div>
       ) : null}
-      <nav aria-label="Menu cepat" className="cover fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Menu cepat" className="fixed inset-x-2 bottom-2 z-40 grid grid-cols-5 rounded-3xl border border-white/80 bg-white/85 pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-lift)] backdrop-blur-xl md:hidden">
         {main.map((n) => {
           const on = isActive(path, n.href);
           return (
             <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-              className={`flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${on ? "text-gold" : "text-[#d8cfae]/75"}`}>
+              className={`flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${on ? "text-brand" : "text-muted"}`}>
               <Icon name={n.icon} className="size-[22px]" /> {n.label}
             </Link>
           );
         })}
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu"
-          className={`relative flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${moreOn || open ? "text-gold" : "text-[#d8cfae]/75"}`}>
+          className={`relative flex min-h-[62px] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${moreOn || open ? "text-brand" : "text-muted"}`}>
           {more.some((n) => n.badge) ? <span className="absolute top-2 right-[30%] size-2.5 rounded-full bg-late" aria-label="ada yang perlu dicek" /> : null}
           <Icon name="menu" className="size-[22px]" /> Lainnya
         </button>

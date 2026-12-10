@@ -7,6 +7,7 @@ import { addDays, rp, waLink } from "@/lib/billing";
 import { today, getSettings } from "@/lib/server";
 import { effectivePlan } from "@/lib/plans";
 import { Badge, Icon } from "@/components/ui";
+import { KosBuilding } from "@/components/building";
 import { Submit } from "@/components/client";
 import { createBooking } from "../../actions";
 
@@ -37,13 +38,14 @@ export default async function KosPublik({ params, searchParams }: { params: Prom
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
       <section className="hero">
-        <div className="relative z-10 grid gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-end">
+        <div className="relative z-10 grid items-center gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
             <div className="flex flex-wrap gap-2"><Badge tone="mute">{GENDER[p.gender] || "Kos"}</Badge><Badge tone={totalFree ? "ok" : "late"}>{totalFree ? `${totalFree} kamar kosong` : "Kamar penuh"}</Badge></div>
             <h1 className="mt-3 text-[30px] sm:text-[42px]">{p.name}</h1>
             {p.address ? <p className="mt-1 text-[17px] text-ink/75">{p.address}</p> : null}
           </div>
-          <div className="flex flex-wrap gap-2 md:justify-end">
+          <KosBuilding className="mx-auto w-full max-w-[380px] md:row-span-2" rooms={rs.filter((r) => r.status !== "inactive").map((r) => ({ number: r.number, floor: r.floor, state: busy.has(r.id) ? "isi" : r.status === "maintenance" ? "servis" : "kosong" }))} />
+          <div className="flex flex-wrap gap-2">
             <a href="#booking" className="btn btn-primary min-h-12 px-6 text-base">Booking kamar</a>
             {p.phone ? <a className="btn btn-wa min-h-12" target="_blank" rel="noopener" href={waLink(p.phone, `Halo, saya tertarik dengan ${p.name}. Apakah masih ada kamar kosong?`)}><Icon name="wa" className="size-4" /> Tanya via WA</a> : null}
           </div>

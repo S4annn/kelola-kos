@@ -24,7 +24,7 @@ export default async function Pembayaran({ params }: { params: Promise<{ id: str
       <PageHead title="Kuitansi" sub={p.status === "reversed" ? <Badge tone="late">Dibatalkan: {p.reverseReason}</Badge> : `Nomor ${p.no}`}
         actions={p.status !== "reversed" ? <><a className="btn btn-wa" target="_blank" rel="noopener" href={waLink(tn?.phone, receiptMessage(ctx, p, base))}>Kirim via WA</a><CopyButton text={link} label="Salin link kuitansi" /><a className="btn" href={link} target="_blank" rel="noopener">Lihat versi cetak</a></> : null} />
       <div className="card relative overflow-hidden">
-        {p.status === "reversed" ? <span aria-hidden="true" className="stamp right-5 top-5 text-[22px] text-late">Batal</span> : <span aria-hidden="true" className="stamp right-5 top-5 text-[22px] text-ok">Diterima<small>{fmtDate(p.date)}</small></span>}
+        {p.status === "reversed" ? <span aria-hidden="true" className="stamp right-4 top-4 text-[13px] text-late">Batal</span> : <span aria-hidden="true" className="stamp right-4 top-4 text-[13px] text-ok">Diterima<small>{fmtDate(p.date)}</small></span>}
         <div className="border-b-2 border-dashed border-line bg-sunk/60 px-5 py-4 sm:px-6">
           <p className="text-sm font-semibold text-brand-600">{ctx.prop.name}</p>
           <p className="money mt-1 text-3xl font-extrabold">{rp(p.amount)}</p>

@@ -3,6 +3,8 @@ import { getPage } from "@/lib/page";
 import { baseUrl, invoiceLabel, invoiceMessage } from "@/lib/messages";
 import { BLN, diffDays, fmtDate, invoiceStatus, parts, remainOf, rp, waLink, ym, mk } from "@/lib/billing";
 import { Badge, Empty, Icon, Money, Section, Stat } from "@/components/ui";
+import { KosBuilding } from "@/components/building";
+import { buildingRooms } from "@/lib/rooms";
 
 export default async function Beranda() {
   const ctx = await getPage();
@@ -53,26 +55,35 @@ export default async function Beranda() {
   return (
     <>
       <div className="hero">
-        <div className="relative z-10 flex flex-wrap items-end justify-between gap-5">
+        <div className="relative z-10 grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
           <div>
-            <p className="text-sm font-semibold text-brand-600">{hari}</p>
+            <p className="text-sm font-semibold text-brand">{hari}</p>
             <h1 className="mt-1">{prop.name}</h1>
-            <p className="mt-3 text-sm font-semibold text-ink/70">Belum dibayar</p>
-            <p className="money text-[34px] font-extrabold leading-none text-late sm:text-[42px]">{rp(unpaid)}</p>
-            <p className="mt-2 text-[15px] text-ink/75">{lateTenants ? `${lateTenants} penghuni lewat jatuh tempo` : "Tidak ada penghuni yang telat bayar"}</p>
+            <p className="mt-4 text-sm font-semibold text-muted">Belum dibayar</p>
+            <p className={`money text-[36px] leading-none font-bold sm:text-[46px] ${unpaid ? "text-late" : "text-ok"}`}>{unpaid ? rp(unpaid) : "Lunas semua"}</p>
+            <p className="mt-2 text-[15px] text-muted">{lateTenants ? `${lateTenants} penghuni lewat jatuh tempo` : unpaid ? "Belum ada yang lewat jatuh tempo" : "Tidak ada tagihan terbuka"}</p>
+            {fin ? (
+              <dl className="mt-5 grid max-w-md grid-cols-3 gap-2 text-[13px]">
+                <div className="rounded-2xl bg-white/75 p-3 ring-1 ring-white"><dt className="text-muted">Masuk {BLN[M - 1]}</dt><dd className="money mt-0.5 text-[15px] font-bold text-brand sm:text-base">{rp(inMonth)}</dd></div>
+                <div className="rounded-2xl bg-white/75 p-3 ring-1 ring-white"><dt className="text-muted">Keluar</dt><dd className="money mt-0.5 text-[15px] font-bold text-late sm:text-base">{rp(outMonth)}</dd></div>
+                <div className="rounded-2xl bg-white/75 p-3 ring-1 ring-white"><dt className="text-muted">Selisih</dt><dd className={`money mt-0.5 text-[15px] font-bold sm:text-base ${inMonth - outMonth < 0 ? "text-late" : ""}`}>{rp(inMonth - outMonth)}</dd></div>
+              </dl>
+            ) : null}
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link href="/app/tagihan/pengingat" className="btn btn-wa"><Icon name="wa" className="size-4" /> Kirim pengingat</Link>
+              {ctx.can("payment") ? <Link href="/app/bayar" className="btn">Catat pembayaran</Link> : null}
+            </div>
           </div>
-          {fin ? (
-            <dl className="w-full max-w-sm text-[15px] sm:w-80" aria-label={`Buku kas ${BLN[M - 1]}`}>
-              <p className="mb-1 font-serif text-[17px] font-semibold">Buku kas {BLN[M - 1]}</p>
-              <div className="flex items-baseline gap-2"><dt>Uang masuk</dt><span aria-hidden="true" className="flex-1 border-b-2 border-dotted border-ink/25" /><dd className="money text-lg font-semibold text-brand">{rp(inMonth)}</dd></div>
-              <div className="flex items-baseline gap-2"><dt>Pengeluaran</dt><span aria-hidden="true" className="flex-1 border-b-2 border-dotted border-ink/25" /><dd className="money text-lg font-semibold text-late">{rp(outMonth)}</dd></div>
-              <div className="mt-1 flex items-baseline gap-2 border-t border-ink/60 pt-1"><dt className="font-semibold">Selisih</dt><span className="flex-1" /><dd className={`money border-b-[3px] border-double border-current text-xl font-bold ${inMonth - outMonth < 0 ? "text-late" : "text-ink"}`}>{rp(inMonth - outMonth)}</dd></div>
-            </dl>
+          {rooms.length ? (
+            <div>
+              <KosBuilding rooms={buildingRooms(ctx)} className="mx-auto max-w-[460px]" />
+              <p className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[13px] text-muted">
+                <span className="inline-flex items-center gap-1.5"><i className="swatch door-isi" />Terisi {occ}</span>
+                <span className="inline-flex items-center gap-1.5"><i className="swatch door-kosong" />Kosong {vacant}</span>
+                {lateTenants ? <span className="inline-flex items-center gap-1.5"><i className="swatch door-telat" />Telat</span> : null}
+              </p>
+            </div>
           ) : null}
-        </div>
-        <div className="relative z-10 mt-5 flex flex-wrap gap-2">
-          <Link href="/app/tagihan/pengingat" className="btn btn-wa"><Icon name="wa" className="size-4" /> Kirim pengingat</Link>
-          {ctx.can("payment") ? <Link href="/app/bayar" className="btn">Catat pembayaran</Link> : null}
         </div>
       </div>
 
