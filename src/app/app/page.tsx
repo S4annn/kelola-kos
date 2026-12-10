@@ -64,9 +64,9 @@ export default async function Beranda() {
             <p className="mt-2 text-[15px] text-muted">{lateTenants ? `${lateTenants} penghuni lewat jatuh tempo` : unpaid ? "Belum ada yang lewat jatuh tempo" : "Tidak ada tagihan terbuka"}</p>
             {fin ? (
               <dl className="mt-5 grid max-w-md grid-cols-3 gap-2 text-[13px]">
-                <div className="rounded-2xl bg-white/75 p-3 ring-1 ring-white"><dt className="text-muted">Masuk {BLN[M - 1]}</dt><dd className="money mt-0.5 text-[15px] font-bold text-brand sm:text-base">{rp(inMonth)}</dd></div>
-                <div className="rounded-2xl bg-white/75 p-3 ring-1 ring-white"><dt className="text-muted">Keluar</dt><dd className="money mt-0.5 text-[15px] font-bold text-late sm:text-base">{rp(outMonth)}</dd></div>
-                <div className="rounded-2xl bg-white/75 p-3 ring-1 ring-white"><dt className="text-muted">Selisih</dt><dd className={`money mt-0.5 text-[15px] font-bold sm:text-base ${inMonth - outMonth < 0 ? "text-late" : ""}`}>{rp(inMonth - outMonth)}</dd></div>
+                <div className="rounded-2xl bg-surface/75 p-3 ring-1 ring-edge"><dt className="text-muted">Masuk {BLN[M - 1]}</dt><dd className="money mt-0.5 text-[15px] font-bold text-brand sm:text-base">{rp(inMonth)}</dd></div>
+                <div className="rounded-2xl bg-surface/75 p-3 ring-1 ring-edge"><dt className="text-muted">Keluar</dt><dd className="money mt-0.5 text-[15px] font-bold text-late sm:text-base">{rp(outMonth)}</dd></div>
+                <div className="rounded-2xl bg-surface/75 p-3 ring-1 ring-edge"><dt className="text-muted">Selisih</dt><dd className={`money mt-0.5 text-[15px] font-bold sm:text-base ${inMonth - outMonth < 0 ? "text-late" : ""}`}>{rp(inMonth - outMonth)}</dd></div>
               </dl>
             ) : null}
             <div className="mt-5 flex flex-wrap gap-2">

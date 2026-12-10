@@ -14,7 +14,7 @@ const C = Math.cos(Math.PI / 6);
 const FH = 1.2; // tinggi lantai
 const LOBBY = 1;
 
-const WIN_FILL: Record<WinState, string> = { isi: "url(#jk-lit)", kosong: "url(#jk-glass)", telat: "#cf3f35", servis: "url(#jk-hatch)", off: "#cfc6b3" };
+const WIN_FILL: Record<WinState, string> = { isi: "url(#jk-lit)", kosong: "url(#jk-glass)", telat: "#d9534a", servis: "url(#jk-hatch)", off: "#bdb6a8" };
 const STATE_LABEL: Record<WinState, string> = { isi: "terisi", kosong: "kosong", telat: "telat bayar", servis: "perbaikan", off: "tidak disewakan" };
 
 export function KosBuilding({ rooms, overlays = [], demoRoom, className = "", maxFloors = 5 }: {
@@ -43,85 +43,98 @@ export function KosBuilding({ rooms, overlays = [], demoRoom, className = "", ma
   const vw = maxX - minX, vh = maxY - minY;
   const pct = ([x, y]: [number, number]) => ({ left: `${((x - minX) / vw) * 100}%`, top: `${((y - minY) / vh) * 100}%` });
 
-  type W = { r: BRoom; poly: string; mull: string; center: [number, number]; i: number };
+  type W = { r: BRoom; poly: string; reveal: string; shine: string; mull: string; center: [number, number]; i: number };
   const wins: W[] = [];
   let k = 0;
   split.forEach((s, fi) => {
     const z0 = LOBBY + fi * FH + 0.28, z1 = z0 + 0.62;
     s.front.forEach((r, i) => {
-      const x0 = i + 0.2 + (A - s.front.length) / 2, x1 = x0 + 0.6;
-      wins.push({ r, i: k++, poly: pts([x0, B, z0], [x1, B, z0], [x1, B, z1], [x0, B, z1]), mull: pts([(x0 + x1) / 2, B, z0], [(x0 + x1) / 2, B, z1]), center: P((x0 + x1) / 2, B, (z0 + z1) / 2) });
+      const x0 = i + 0.2 + (A - s.front.length) / 2, x1 = x0 + 0.6, e = 0.06;
+      wins.push({ r, i: k++,
+        reveal: pts([x0 - e, B, z0 - e], [x1 + e, B, z0 - e], [x1 + e, B, z1 + e], [x0 - e, B, z1 + e]),
+        poly: pts([x0, B, z0], [x1, B, z0], [x1, B, z1 - 0.05], [x0, B, z1 - 0.05]),
+        shine: pts([x0, B, z1 - 0.05], [x0 + 0.26, B, z1 - 0.05], [x0, B, z0 + 0.25]),
+        mull: pts([(x0 + x1) / 2, B, z0], [(x0 + x1) / 2, B, z1]), center: P((x0 + x1) / 2, B, (z0 + z1) / 2) });
     });
     s.side.forEach((r, j) => {
-      const y1 = B - j - 0.2 - (B - s.side.length) / 2, y0 = y1 - 0.6;
-      wins.push({ r, i: k++, poly: pts([A, y1, z0], [A, y0, z0], [A, y0, z1], [A, y1, z1]), mull: pts([A, (y0 + y1) / 2, z0], [A, (y0 + y1) / 2, z1]), center: P(A, (y0 + y1) / 2, (z0 + z1) / 2) });
+      const y1 = B - j - 0.2 - (B - s.side.length) / 2, y0 = y1 - 0.6, e = 0.06;
+      wins.push({ r, i: k++,
+        reveal: pts([A, y1 + e, z0 - e], [A, y0 - e, z0 - e], [A, y0 - e, z1 + e], [A, y1 + e, z1 + e]),
+        poly: pts([A, y1, z0], [A, y0, z0], [A, y0, z1 - 0.05], [A, y1, z1 - 0.05]),
+        shine: pts([A, y1, z1 - 0.05], [A, y1 - 0.26, z1 - 0.05], [A, y1, z0 + 0.25]),
+        mull: pts([A, (y0 + y1) / 2, z0], [A, (y0 + y1) / 2, z1]), center: P(A, (y0 + y1) / 2, (z0 + z1) / 2) });
     });
   });
 
   const doorX = Math.min(A - 0.9, Math.max(0.4, A / 2 - 0.35));
-  const tank = P(Math.max(0.6, A - 1.1), 0.8, H);
-  const treeL = P(-0.3, B + 0.9, 0), treeR = P(A + 0.9, B - 0.2, 0), sun = P(A * 0.9, -1.4, H + 1.6);
+  const sun = P(A * 0.75, -0.6, H + 0.8);
 
   return (
     <div className={`relative ${className}`}>
       <svg viewBox={`${minX.toFixed(0)} ${minY.toFixed(0)} ${vw.toFixed(0)} ${vh.toFixed(0)}`} className="block h-auto w-full overflow-visible" role="img"
         aria-label={`Gedung kos ${rooms.length} kamar: ${(["isi", "kosong", "telat", "servis"] as WinState[]).map((s) => `${rooms.filter((r) => r.state === s).length} ${STATE_LABEL[s]}`).join(", ")}`}>
         <defs>
-          <radialGradient id="jk-lit" cx="50%" cy="65%" r="70%"><stop offset="0" stopColor="#fff4c8" /><stop offset=".55" stopColor="#f7c450" /><stop offset="1" stopColor="#e39c25" /></radialGradient>
-          <linearGradient id="jk-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5a7286" /><stop offset=".6" stopColor="#2d4152" /><stop offset="1" stopColor="#1f2e3a" /></linearGradient>
-          <pattern id="jk-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#f6d98a" /><rect width="2" height="5" fill="#e3b347" /></pattern>
-          <linearGradient id="jk-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff7e6" /><stop offset="1" stopColor="#f3e4c4" /></linearGradient>
-          <linearGradient id="jk-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ead6ad" /><stop offset="1" stopColor="#dcc394" /></linearGradient>
-          <radialGradient id="jk-sun"><stop offset="0" stopColor="#ffd97a" stopOpacity=".9" /><stop offset="1" stopColor="#ffd97a" stopOpacity="0" /></radialGradient>
+          <linearGradient id="jk-lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff1c9" /><stop offset=".55" stopColor="#f8cf73" /><stop offset="1" stopColor="#eaa63f" /></linearGradient>
+          <linearGradient id="jk-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style={{ stopColor: "var(--b-glass-1)" }} /><stop offset="1" style={{ stopColor: "var(--b-glass-2)" }} /></linearGradient>
+          <pattern id="jk-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#e9d6a6" /><rect width="1.4" height="4" fill="#c9a659" /></pattern>
+          <linearGradient id="jk-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: "var(--b-front-1)" }} /><stop offset="1" style={{ stopColor: "var(--b-front-2)" }} /></linearGradient>
+          <linearGradient id="jk-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: "var(--b-side-1)" }} /><stop offset="1" style={{ stopColor: "var(--b-side-2)" }} /></linearGradient>
+          <radialGradient id="jk-amb"><stop offset="0" style={{ stopColor: "var(--b-sky)", stopOpacity: 0.55 }} /><stop offset="1" style={{ stopColor: "var(--b-sky)", stopOpacity: 0 }} /></radialGradient>
+          <radialGradient id="jk-ground"><stop offset="0" style={{ stopColor: "var(--b-ground)", stopOpacity: 1 }} /><stop offset="1" style={{ stopColor: "var(--b-ground)", stopOpacity: 0 }} /></radialGradient>
+          <filter id="jk-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>
         </defs>
 
-        <circle cx={sun[0]} cy={sun[1]} r={U * 3.2} fill="url(#jk-sun)" />
-        <g className="cloud" opacity=".85" fill="#fff">
-          <ellipse cx={minX + vw * 0.2} cy={minY + 46} rx="34" ry="11" /><ellipse cx={minX + vw * 0.2 + 22} cy={minY + 38} rx="20" ry="12" />
-        </g>
-        <ellipse cx={P(A / 2, B / 2, 0)[0]} cy={P(A / 2, B / 2, 0)[1] + 8} rx={(A + B) * C * U * 0.62} ry={(A + B) * 0.27 * U} fill="#0e6b57" opacity=".1" />
+        {/* cahaya sekitar dan lantai berupa cincin pemindai */}
+        <circle cx={sun[0]} cy={sun[1]} r={U * 4} fill="url(#jk-amb)" />
+        {(() => {
+          const [gx, gy] = P(A / 2, B / 2, 0);
+          const rx = (A + B) * C * U * 0.78, ry = rx * 0.5;
+          return (
+            <g>
+              <ellipse cx={gx} cy={gy} rx={rx * 1.25} ry={ry * 1.25} fill="url(#jk-ground)" />
+              {[0.7, 0.95, 1.2].map((k, i) => <ellipse key={k} cx={gx} cy={gy} rx={rx * k} ry={ry * k} fill="none" stroke="var(--color-brand)" strokeOpacity={0.22 - i * 0.05} strokeWidth="1" strokeDasharray={i === 2 ? "3 5" : undefined} />)}
+              <ellipse cx={gx} cy={gy} rx={rx * 0.7} ry={ry * 0.7} fill="none" stroke="var(--color-brand)" strokeWidth="1.5" className="scan" />
+              <polygon points={pts([0.2, B + 0.25, 0], [A + 0.25, B + 0.25, 0], [A + 0.25, 0.2, 0], [A, 0, 0], [0, B, 0])} fill="#0b1f19" opacity=".28" filter="url(#jk-soft)" />
+            </g>
+          );
+        })()}
 
-        {/* dinding */}
+        {/* dinding seperti maket */}
         <polygon points={pts([0, B, 0], [A, B, 0], [A, B, H], [0, B, H])} fill="url(#jk-front)" />
         <polygon points={pts([A, B, 0], [A, 0, 0], [A, 0, H], [A, B, H])} fill="url(#jk-side)" />
-        <polygon points={pts([0, 0, H], [A, 0, H], [A, B, H], [0, B, H])} fill="#fffaf0" />
-        {/* lis atap hijau */}
-        <polygon points={pts([0, B, H - 0.18], [A, B, H - 0.18], [A, B, H], [0, B, H])} fill="#0e6b57" />
-        <polygon points={pts([A, B, H - 0.18], [A, 0, H - 0.18], [A, 0, H], [A, B, H])} fill="#0a5546" />
-        {/* garis lantai */}
-        {floors.map((_, fi) => { const z = LOBBY + fi * FH; return <polyline key={fi} points={pts([0, B, z], [A, B, z], [A, 0, z])} fill="none" stroke="#d9c49a" strokeWidth="1.2" />; })}
-        {/* pintu dan kanopi lobi */}
-        <polygon points={pts([doorX, B, 0], [doorX + 0.7, B, 0], [doorX + 0.7, B, 0.8], [doorX, B, 0.8])} fill="#0a5546" />
-        <polygon points={pts([doorX - 0.2, B, 0.86], [doorX + 0.9, B, 0.86], [doorX + 0.9, B + 0.35, 0.78], [doorX - 0.2, B + 0.35, 0.78])} fill="#13806a" />
-        <circle cx={P(doorX + 0.55, B, 0.42)[0]} cy={P(doorX + 0.55, B, 0.42)[1]} r="1.8" fill="#f5b941" />
-        {/* toren air di atap */}
-        <g transform={`translate(${tank[0].toFixed(1)} ${tank[1].toFixed(1)})`}>
-          <rect x="-11" y="-30" width="22" height="22" rx="3" fill="#e8823a" /><ellipse cx="0" cy="-30" rx="11" ry="4" fill="#f39a52" /><ellipse cx="0" cy="-8" rx="11" ry="4" fill="#c9692a" />
-          <rect x="-7" y="-8" width="2" height="8" fill="#8a7a5c" /><rect x="5" y="-8" width="2" height="8" fill="#8a7a5c" />
-        </g>
+        <polygon points={pts([0, 0, H], [A, 0, H], [A, B, H], [0, B, H])} style={{ fill: "var(--b-top)" }} />
+        {/* parapet atap dan garis aksen tipis */}
+        <polygon points={pts([0.12, 0.12, H], [A - 0.12, 0.12, H], [A - 0.12, B - 0.12, H], [0.12, B - 0.12, H])} style={{ fill: "var(--b-roof)" }} />
+        <polyline points={pts([0, B, H - 0.08], [A, B, H - 0.08], [A, 0, H - 0.08])} fill="none" stroke="var(--color-brand)" strokeWidth="2" strokeOpacity=".85" />
+        <polygon points={pts([0.6, 0.5, H], [1.5, 0.5, H], [1.5, 0.5, H + 0.45], [0.6, 0.5, H + 0.45])} style={{ fill: "var(--b-front-1)" }} />
+        <polygon points={pts([1.5, 0.5, H], [1.5, 0.05, H], [1.5, 0.05, H + 0.45], [1.5, 0.5, H + 0.45])} style={{ fill: "var(--b-side-1)" }} />
+        <polygon points={pts([0.6, 0.05, H + 0.45], [1.5, 0.05, H + 0.45], [1.5, 0.5, H + 0.45], [0.6, 0.5, H + 0.45])} style={{ fill: "var(--b-top)" }} />
+        {/* garis lantai dan sorot tepi */}
+        {floors.map((_, fi) => { const z = LOBBY + fi * FH; return <polyline key={fi} points={pts([0, B, z], [A, B, z], [A, 0, z])} fill="none" style={{ stroke: "var(--b-line)" }} strokeWidth="1" />; })}
+        <polyline points={pts([0, B, H], [A, B, H], [A, 0, H])} fill="none" style={{ stroke: "var(--b-edge)" }} strokeWidth="1" />
+        <polyline points={pts([A, B, 0], [A, B, H])} fill="none" style={{ stroke: "var(--b-edge)" }} strokeWidth="1" />
+        {/* pintu kaca lobi */}
+        <polygon points={pts([doorX - 0.25, B, 0], [doorX + 0.95, B, 0], [doorX + 0.95, B, 0.82], [doorX - 0.25, B, 0.82])} style={{ fill: "var(--b-reveal)" }} />
+        <polygon points={pts([doorX - 0.15, B, 0], [doorX + 0.85, B, 0], [doorX + 0.85, B, 0.74], [doorX - 0.15, B, 0.74])} fill="url(#jk-lit)" opacity=".85" />
+        <polyline points={pts([doorX + 0.35, B, 0], [doorX + 0.35, B, 0.74])} style={{ stroke: "var(--b-reveal)" }} strokeWidth="1.5" />
+        <polygon points={pts([doorX - 0.35, B, 0.86], [doorX + 1.05, B, 0.86], [doorX + 1.05, B + 0.3, 0.86], [doorX - 0.35, B + 0.3, 0.86])} style={{ fill: "var(--b-top)" }} />
 
-        {/* jendela = kamar */}
+        {/* jendela = kamar: ceruk dinding, kaca, pantulan */}
         {wins.map((w) => {
           const demo = demoRoom === w.r.number;
-          const fill = demo ? "#cf3f35" : WIN_FILL[w.r.state];
+          const fill = demo ? "#d9534a" : WIN_FILL[w.r.state];
           const cls = demo ? "demo-window" : w.r.state === "telat" ? "win win-late" : "win";
           const shape = (
             <g>
               <title>{`Kamar ${w.r.number}, ${w.r.label || STATE_LABEL[w.r.state]}`}</title>
-              <polygon points={w.poly} fill={fill} className={cls} style={{ "--d": `${0.15 + w.i * 0.035}s`, filter: w.r.state === "isi" || demo ? "drop-shadow(0 0 5px rgb(245 185 65 / .75))" : w.r.state === "telat" ? "drop-shadow(0 0 5px rgb(207 63 53 / .6))" : undefined } as CSSProperties} stroke="#fffaf0" strokeWidth="1.6" strokeLinejoin="round" />
-              <polyline points={w.mull} stroke="#fffaf0" strokeWidth="1.2" opacity=".85" />
+              <polygon points={w.reveal} style={{ fill: "var(--b-reveal)" }} />
+              <polygon points={w.poly} fill={fill} className={`${cls} ${w.r.state === "isi" || demo ? "win-lit" : w.r.state === "telat" ? "win-red" : ""}`} style={{ "--d": `${0.15 + w.i * 0.035}s` } as CSSProperties} />
+              <polygon points={w.shine} fill="#fff" opacity={w.r.state === "kosong" ? 0.16 : 0.22} />
+              <polyline points={w.mull} style={{ stroke: "var(--b-reveal)" }} strokeWidth="1" />
             </g>
           );
           return w.r.href ? <a key={w.r.number} href={w.r.href} className="outline-none [&:focus-visible_polygon]:stroke-brand [&:focus-visible_polygon]:stroke-[3] [&:hover_polygon]:brightness-110">{shape}</a> : <g key={w.r.number}>{shape}</g>;
         })}
-
-        {/* pohon */}
-        {[treeL, treeR].map(([x, y], i) => (
-          <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
-            <rect x="-2" y="-16" width="4" height="16" rx="1" fill="#7a5a3a" />
-            <circle cx="0" cy="-26" r="14" fill={i ? "#1d8a6a" : "#17785d"} /><circle cx="-6" cy="-30" r="7" fill="#2aa37f" opacity=".7" />
-          </g>
-        ))}
       </svg>
 
       {overlays.map((o) => {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { InstallButton } from "@/components/pwa";
+import { ThemeToggle } from "@/components/theme";
 import { cookies } from "next/headers";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -56,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="panel sticky top-3 flex h-[calc(100dvh-1.5rem)] flex-col gap-5 overflow-y-auto p-3">
           <Link href="/app" className="flex items-center gap-2.5 px-2 pt-1 font-display text-[19px] font-bold tracking-[-0.02em]"><Image src="/icons/icon.svg" alt="" width={32} height={32} unoptimized className="size-8 rounded-[9px] shadow-[0_6px_14px_-6px_rgb(14_107_87/.8)]" />Juragan Kos</Link>
           {items.length ? <SideNav items={items} /> : null}
-          <div className="mt-auto rounded-2xl bg-white/70 p-3 text-sm ring-1 ring-line/70">
+          <div className="mt-auto rounded-2xl bg-surface/70 p-3 text-sm ring-1 ring-line/70">
             <p className="truncate font-semibold">{user.name || "Pengguna"}</p>
             <p className="truncate text-muted">{user.email}</p>
             {active?.role === "staff" ? <p className="mt-1 text-[13px] font-semibold text-brand">Masuk sebagai penjaga</p> : null}
@@ -65,12 +66,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex min-h-[60px] items-center gap-3 px-4 backdrop-blur-lg md:top-3 md:mx-2 md:rounded-2xl md:px-6 bg-bg/75 md:bg-white/55 md:ring-1 md:ring-white/70">
+        <header className="sticky top-0 z-30 flex min-h-[60px] items-center gap-3 px-4 backdrop-blur-lg md:top-3 md:mx-2 md:rounded-2xl md:px-6 bg-bg/75 md:bg-surface/55 md:ring-1 md:ring-edge">
           <Link href="/app" className="md:hidden" aria-label="Juragan Kos, beranda"><Image src="/icons/icon.svg" alt="" width={32} height={32} unoptimized className="size-8 rounded-[9px] shadow-[0_6px_14px_-6px_rgb(14_107_87/.8)]" /></Link>
           {active ? <PropSwitcher props={switchList} active={active.prop.id} action={switchProperty} /> : null}
           {planNote ? <Link href="/app/langganan" className={`hidden rounded-full px-3 py-1 text-[13px] font-semibold lg:inline ${planNote.tone === "warn" ? "bg-warn-50 text-warn" : "bg-lamp-soft/60 text-ink ring-1 ring-lamp/40"}`}>{planNote.text}</Link> : null}
           <div className="ml-auto flex items-center gap-2">
             <InstallButton className="btn btn-sm hidden sm:inline-flex" />
+            <ThemeToggle />
             {active && (active.role === "owner" || active.perms.checkin) ? <Link href="/app/checkin" className="btn btn-primary btn-sm"><Icon name="plus" className="size-4" /> Check-in</Link> : null}
             <form action={out} className="md:hidden"><button className="btn btn-sm" aria-label="Keluar dari akun"><Icon name="logout" className="size-4" /></button></form>
           </div>

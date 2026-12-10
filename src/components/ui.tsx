@@ -30,7 +30,7 @@ export function Badge({ tone, children }: { tone: "ok" | "late" | "warn" | "mute
 
 export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-[#c7b893] bg-surface/50 p-6 text-muted">
+    <div className="rounded-2xl border border-dashed border-line bg-surface/50 p-6 text-muted">
       <p>{children}</p>
       {action ? <div className="mt-4 flex flex-wrap gap-2">{action}</div> : null}
     </div>
@@ -85,6 +85,7 @@ const paths: Record<string, string> = {
   back: "M15 18l-6-6 6-6",
   plus: "M12 5v14M5 12h14",
   wa: "M20.5 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.1-4.3A8.5 8.5 0 1 1 20.5 12M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8c-1-.4-2.2-1.6-2.6-2.6l.8-1-1-2z",
+  mail: "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1M3.5 7l8.5 6 8.5-6",
   wallet: "M3 7.5A2.5 2.5 0 0 1 5.5 5H19v3M3 7.5V18a2 2 0 0 0 2 2h15v-4M3 7.5A2.5 2.5 0 0 0 5.5 10H21v6h-4a2 2 0 0 1 0-4h4",
   logout: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",

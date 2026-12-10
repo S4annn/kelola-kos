@@ -45,7 +45,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
           </div>
         </div>
       ) : null}
-      <nav aria-label="Menu cepat" className="fixed inset-x-2 bottom-2 z-40 grid grid-cols-5 rounded-3xl border border-white/80 bg-white/85 pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-lift)] backdrop-blur-xl md:hidden">
+      <nav aria-label="Menu cepat" className="fixed inset-x-2 bottom-2 z-40 grid grid-cols-5 rounded-3xl border border-edge bg-surface/85 pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-lift)] backdrop-blur-xl md:hidden">
         {main.map((n) => {
           const on = isActive(path, n.href);
           return (

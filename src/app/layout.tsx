@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { PwaRegister } from "@/components/pwa";
+import { THEME_SCRIPT } from "@/components/theme";
+import { getLang } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,11 +12,18 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Juragan Kos", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
-export const viewport: Viewport = { themeColor: "#faf5ea", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = {
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#faf5ea" }, { media: "(prefers-color-scheme: dark)", color: "#0c1613" }],
+  width: "device-width", initialScale: 1, viewportFit: "cover",
+};
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
   return (
-    <html lang="id">
+    <html lang={lang} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">
         {children}
         <PwaRegister />
